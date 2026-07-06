@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --animate-shine: shine 2s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-fade-in-up: fadeInUp 0.5s ease-out forwards;
+  --animate-slow-spin: slowSpin 20s linear infinite;
+}
+
+@keyframes shine {
+  0% {
+    background-position: 200% center;
+  }
+
+  100% {
+    background-position: -200% center;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slowSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  50% {
+    transform: rotate(180deg) scale(1.1);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@utility bg-grid-pattern {
+  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root {
+  background-color: #0b0f19;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  transition: filter 0.3s ease-in-out, background-color 0.3s ease-in-out;
+}
+
+/* Light Theme via CSS Filters - Softened for eye comfort */
+.light-theme {
+  /* Invert 94% prevents pure harsh white. Sepia adds a warm reading tone. */
+  filter: invert(0.94) hue-rotate(180deg) sepia(0.15) saturate(1.1);
+}
+
+/* Re-invert elements that should preserve their original appearance */
+.light-theme img,
+.light-theme video,
+.light-theme canvas,
+.light-theme [data-color-mode="light-preserve"] {
+  filter: invert(1.06) hue-rotate(-180deg) saturate(0.9) !important;
+}

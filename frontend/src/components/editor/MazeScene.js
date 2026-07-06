@@ -1,0 +1,558 @@
+import * as Phaser from 'phaser';
+
+const getSvgBlobUrl = (dataUri) => {
+  try {
+    const parts = dataUri.split(',');
+    if (parts.length < 2) return dataUri;
+    const header = parts[0];
+    const data = parts[1];
+    
+    let svgText;
+    if (header.includes('base64')) {
+      svgText = atob(data);
+    } else {
+      svgText = decodeURIComponent(data);
+    }
+    
+    const blob = new Blob([svgText], { type: 'image/svg+xml' });
+    return URL.createObjectURL(blob);
+  } catch (e) {
+    console.error("Failed to parse SVG Data URI in MazeScene", e);
+    return dataUri;
+  }
+};
+
+export const createMazeScene = (projectScenes, allComponents, audioAssets, onExit) => {
+  return class MazeScene extends Phaser.Scene {
+    constructor() {
+      super({ key: 'MazeScene' });
+    }
+
+    init(data) {
+      this.globalCoins = data.globalCoins || 0;
+      this.currentSceneIndex = data.currentSceneIndex || 0;
+      this.playerHealth = data.playerHealth !== undefined ? data.playerHealth : 100;
+      this.isGameOver = false;
+      this.isInvulnerable = false;
+
+      this.sceneData = projectScenes[this.currentSceneIndex];
+      this.canvasItems = allComponents[this.sceneData.id] || [];
+
+      // Logic rules for level clear sound, timer, etc.
+      this.logicRules = this.canvasItems
+        .filter(i => i.type === 'LogicRule' && i.content)
+        .map(i => JSON.parse(i.content));
+      
+      const timerRule = this.logicRules.find(r => r.action === 'SetTimer');
+      if (timerRule && timerRule.value) {
+        this.timeRemaining = parseInt(timerRule.value) * 60;
+      } else {
+        this.timeRemaining = -1;
+      }
+    }
+
+    preload() {
+      // Preload textures
+      this.canvasItems.forEach(item => {
+        const parsed = item.content ? JSON.parse(item.content) : {};
+        if (parsed.image_url) {
+          if (parsed.image_url.startsWith('data:image/svg+xml')) {
+            const blobUrl = getSvgBlobUrl(parsed.image_url);
+            this.load.svg(item.id, blobUrl, { width: item.width, height: item.height });
+          } else {
+            this.load.image(item.id, parsed.image_url);
+          }
+        }
+      });
+
+      // Preload level sounds
+      this.logicRules.forEach(rule => {
+        if (rule.action === 'PlaySound' && rule.value) {
+          const cacheBustUrl = rule.value + (rule.value.includes('?') ? '&' : '?') + 'cb=' + Date.now();
+          this.load.audio(rule.value, cacheBustUrl);
+        }
+      });
+
+      // Preload interaction sounds
+      this.canvasItems.forEach(item => {
+        try {
+          const parsed = item.content ? JSON.parse(item.content) : {};
+          const logic = parsed.logic || {};
+          const interactions = logic.interactions || [];
+          interactions.forEach(rule => {
+            const audioKey = rule.audio || rule.value;
+            if (audioKey) {
+              const audioObj = (audioAssets || []).find(a => a.id.toString() === audioKey.toString() || a.url === audioKey);
+              const url = audioObj ? audioObj.url : audioKey;
+              const isUrl = url && (url.startsWith('http') || url.includes('/') || url.includes('.'));
+              if (isUrl) {
+                const cacheBustUrl = url + (url.includes('?') ? '&' : '?') + 'cb=' + Date.now();
+                this.load.audio(audioKey, cacheBustUrl);
+              }
+            }
+          });
+        } catch(e) {
+          console.error("Error preloading audio in MazeScene", e);
+        }
+      });
+    }
+
+    create() {
+      this.isGameOver = false;
+      this.interactiveSprites = [];
+
+      this.platforms = this.physics.add.staticGroup();
+      this.spikes = this.physics.add.group({ allowGravity: false, immovable: true });
+      this.coins = this.physics.add.group({ allowGravity: false });
+      this.enemies = this.physics.add.group({ allowGravity: false });
+      this.portals = this.physics.add.staticGroup();
+
+      // Create white particle texture
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(0, 0, 6, 6);
+      g.generateTexture('maze_particle_white', 6, 6);
+
+      // Gold particles
+      g.clear(); g.fillStyle(0xfacc15, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('maze_particle_gold', 6, 6);
+      // Red particles
+      g.clear(); g.fillStyle(0xef4444, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('maze_particle_red', 6, 6);
+      g.destroy();
+
+      this.coinParticles = this.add.particles(0, 0, 'maze_particle_gold', {
+        speed: { min: -60, max: 60 },
+        scale: { start: 1, end: 0 },
+        lifespan: 500,
+        emitting: false
+      });
+
+      this.playParticle = (x, y, colorType = 'gold') => {
+        const tex = colorType === 'gold' ? 'maze_particle_gold' : colorType === 'red' ? 'maze_particle_red' : 'maze_particle_white';
+        const emitter = this.add.particles(x, y, tex, {
+          speed: { min: -120, max: 120 },
+          scale: { start: 1, end: 0 },
+          lifespan: 500,
+          quantity: 12,
+          emitting: false
+        }).setDepth(50);
+        emitter.explode();
+        this.time.delayedCall(800, () => emitter.destroy());
+      };
+
+      // Spawn canvas items
+      this.canvasItems.forEach(item => {
+        const parsed = item.content ? JSON.parse(item.content) : {};
+        const centerX = item.x + (item.width / 2);
+        const centerY = item.y + (item.height / 2);
+
+        if (item.type === "Background" || item.type === "Scenery") {
+          const bg = this.add.image(centerX, centerY, item.id);
+          bg.setDisplaySize(item.width, item.height);
+          if (item.rotation) bg.setAngle(item.rotation);
+          bg.setDepth(-100);
+        }
+        else if (item.type === "Platform") {
+          const wall = this.platforms.create(centerX, centerY, item.id);
+          wall.setDisplaySize(item.width, item.height);
+          if (item.rotation) wall.setAngle(item.rotation);
+          wall.refreshBody();
+          wall.engineLogic = parsed.logic || {};
+          wall.itemType = item.type;
+          wall.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(wall);
+        }
+        else if (item.type === "Coin") {
+          const coin = this.coins.create(centerX, centerY, item.id);
+          coin.setDisplaySize(item.width, item.height);
+          coin.body.setSize(item.width * 0.8, item.height * 0.8);
+          coin.engineLogic = parsed.logic || {};
+          coin.itemType = item.type;
+          coin.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(coin);
+
+          this.tweens.add({
+            targets: coin,
+            scale: { from: 1, to: 1.15 },
+            duration: 800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+          });
+        }
+        else if (item.type === "Enemy") {
+          const enemy = this.enemies.create(centerX, centerY, item.id);
+          enemy.setDisplaySize(item.width, item.height);
+          enemy.body.setSize(item.width * 0.8, item.height * 0.8);
+          enemy.body.setCollideWorldBounds(true);
+          enemy.startX = centerX;
+          enemy.startY = centerY;
+          enemy.patrolRange = 100;
+          enemy.direction = 1;
+          enemy.patrolAxis = parsed.physics?.patrolAxis || (Math.random() > 0.5 ? 'X' : 'Y'); // Horizontal or Vertical patrol
+          enemy.engineLogic = parsed.logic || {};
+          enemy.itemType = item.type;
+          enemy.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(enemy);
+        }
+        else if (item.type === "Spike") {
+          const spike = this.spikes.create(centerX, centerY, item.id);
+          spike.setDisplaySize(item.width, item.height);
+          spike.body.setSize(item.width * 0.8, item.height * 0.8);
+          spike.engineLogic = parsed.logic || {};
+          spike.itemType = item.type;
+          spike.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(spike);
+        }
+        else if (item.type === "Portal") {
+          const portal = this.portals.create(centerX, centerY, item.id);
+          portal.setDisplaySize(item.width, item.height);
+          portal.refreshBody();
+          portal.engineLogic = parsed.logic || {};
+          portal.itemType = item.type;
+          portal.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(portal);
+        }
+        else if (item.type === "Player") {
+          this.player = this.physics.add.sprite(centerX, centerY, item.id);
+          this.player.setDisplaySize(item.width, item.height);
+          this.player.body.setCollideWorldBounds(true);
+          this.player.body.setSize(item.width * 0.7, item.height * 0.7);
+          this.player.engineLogic = parsed.logic || {};
+          this.player.itemType = item.type;
+          this.player.parsedPhysics = parsed.physics || {};
+          this.interactiveSprites.push(this.player);
+        }
+      });
+
+      // If player wasn't placed, spawn a default one
+      if (!this.player) {
+        this.player = this.physics.add.sprite(100, 100, null);
+        this.player.setDisplaySize(50, 50);
+        this.player.body.setCollideWorldBounds(true);
+        this.player.itemType = "Player";
+        this.player.engineLogic = {};
+        this.interactiveSprites.push(this.player);
+      }
+
+      // Collide enemies with platforms to trigger patrol turnaround
+      this.physics.add.collider(this.enemies, this.platforms);
+
+      // Physics colliders and overlaps
+      this.interactiveSprites.forEach(spriteA => {
+        const logic = spriteA.engineLogic || {};
+        const interactions = logic.interactions || [];
+
+        // Apply default rules if none are customized
+        if (spriteA.itemType === 'Player') {
+          const defaultRules = [
+            { targetType: 'Coin', action: 'AddScore' },
+            { targetType: 'Enemy', action: 'GameOver' },
+            { targetType: 'Spike', action: 'GameOver' },
+            { targetType: 'Portal', action: 'NextScene' },
+            { targetType: 'Platform', action: 'Bounce' }
+          ];
+          defaultRules.forEach(defRule => {
+            const hasCustom = interactions.some(r => r.targetType === defRule.targetType);
+            if (!hasCustom) {
+              interactions.push(defRule);
+            }
+          });
+        }
+
+        interactions.forEach(rule => {
+          const targets = this.interactiveSprites.filter(s => rule.targetType === 'Any' || s.itemType === rule.targetType);
+          if (targets.length === 0) return;
+
+          const executeAction = (source, target) => {
+            const audioKey = rule.audio || rule.value;
+            if (audioKey) {
+              try { this.sound.play(audioKey); } catch(e) {}
+            }
+
+            if (rule.action === 'AddScore' || rule.action === 'CollectCoin') {
+              this.globalCoins += 1;
+              if (this.scoreText) this.scoreText.setText('SCORE: ' + this.globalCoins);
+              
+              if (target && target.active) {
+                const popText = this.add.text(target.x, target.y - 20, '+1', { 
+                  fontSize: '20px', fill: '#fbbf24', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4 
+                });
+                this.tweens.add({
+                  targets: popText, y: popText.y - 45, alpha: 0, duration: 600, onComplete: () => popText.destroy()
+                });
+                if (this.coinParticles) {
+                  this.coinParticles.emitParticleAt(target.x, target.y, 6);
+                }
+              }
+              target.destroy();
+            }
+            else if (rule.action === 'GameOver' || rule.action === 'HitHazard') {
+              this.hitHazard(source, target);
+            }
+            else if (rule.action === 'NextScene') {
+              this.reachPortal(source, target);
+            }
+            else if (rule.action === 'DestroyTarget') {
+              this.playParticle(target.x, target.y, 'white');
+              target.destroy();
+            }
+            else if (rule.action === 'DestroySelf') {
+              this.playParticle(source.x, source.y, 'white');
+              source.destroy();
+            }
+            else if (rule.action === 'SpeedBoost') {
+              source.speedBoostActive = true;
+              this.time.delayedCall(3000, () => source.speedBoostActive = false);
+              target.destroy();
+            }
+          };
+
+          if (rule.action === 'Bounce') {
+            this.physics.add.collider(spriteA, targets);
+          } else {
+            this.physics.add.overlap(spriteA, targets, executeAction, null, this);
+          }
+        });
+      });
+
+      // Camera settings
+      this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
+      this.cameras.main.setBounds(0, 0, 800, 600);
+
+      // Keyboard input mappings
+      this.keys = {
+        up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
+        down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
+        left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
+        right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
+        w: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+        s: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+        a: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+        d: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D)
+      };
+
+      // Set focus to canvas
+      this.input.on('pointerdown', () => {
+        this.sys.game.canvas.focus();
+      });
+
+      // UI
+      this.scoreText = this.add.text(16, 16, 'SCORE: ' + this.globalCoins, {
+        fontSize: '24px', fill: '#fbbf24', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+      }).setScrollFactor(0).setDepth(100);
+
+      this.add.text(16, 48, 'HP:', {
+        fontSize: '20px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+      }).setScrollFactor(0).setDepth(100);
+
+      this.healthBarBg = this.add.rectangle(60, 58, 200, 16, 0x333333).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
+      this.healthBarFill = this.add.rectangle(60, 58, 200 * (this.playerHealth / 100), 16, 0x22c55e).setOrigin(0, 0.5).setScrollFactor(0).setDepth(100);
+
+      if (this.timeRemaining > 0) {
+        this.timerText = this.add.text(660, 16, this.formatTime(this.timeRemaining), {
+          fontSize: '24px', fill: '#ffffff', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+        }).setScrollFactor(0).setDepth(100);
+        this.timerEvent = this.time.addEvent({ delay: 1000, callback: this.tickTimer, callbackScope: this, loop: true });
+      }
+
+      // Level Announce Text
+      const levelText = this.add.text(400, 300, `MAZE STAGE ${this.currentSceneIndex + 1}`, {
+        fontSize: '48px', fill: '#38bdf8', fontStyle: 'bold', stroke: '#000000', strokeThickness: 6
+      }).setOrigin(0.5).setDepth(200);
+
+      this.tweens.add({
+        targets: levelText,
+        alpha: 0,
+        y: 250,
+        duration: 2000,
+        delay: 800,
+        onComplete: () => levelText.destroy()
+      });
+    }
+
+    formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    tickTimer() {
+      if (this.isGameOver) return;
+      this.timeRemaining--;
+      if (this.timerText) this.timerText.setText(this.formatTime(this.timeRemaining));
+      if (this.timeRemaining <= 0) {
+        this.hitHazard(this.player, null);
+      }
+    }
+
+    hitHazard(player, hazard) {
+      if (this.isGameOver || this.isInvulnerable) return;
+
+      let targetStr = 'System';
+      let damage = 0;
+      if (this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = 35; }
+      else if (this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = 50; }
+
+      const soundRule = this.logicRules.find(r => r.event === 'Collision' && (r.target === targetStr || r.target === 'Player') && r.action === 'PlaySound');
+      if (soundRule && soundRule.value) {
+        try { this.sound.play(soundRule.value); } catch(e) {}
+      }
+
+      this.playerHealth -= damage;
+      if (this.playerHealth < 0) this.playerHealth = 0;
+      this.healthBarFill.width = 200 * (this.playerHealth / 100);
+
+      const dmgText = this.add.text(player.x, player.y - 30, `-${damage}`, {
+        fontSize: '22px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000', strokeThickness: 4
+      }).setOrigin(0.5);
+      this.tweens.add({ targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy() });
+
+      if (this.playerHealth <= 0) {
+        this.isGameOver = true;
+        this.player.setVelocity(0, 0);
+        this.physics.pause();
+
+        const textMsg = this.timeRemaining === 0 ? 'TIME EXPIRED' : 'DEFEAT';
+        this.add.text(400, 300, textMsg, {
+          fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+        this.time.delayedCall(2000, () => {
+          if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+            this.scene.restart({
+              currentSceneIndex: this.currentSceneIndex,
+              globalCoins: this.globalCoins,
+              playerHealth: 100
+            });
+          }
+        });
+      } else {
+        this.isInvulnerable = true;
+        this.tweens.add({
+          targets: player,
+          alpha: 0.3,
+          yoyo: true,
+          repeat: 4,
+          duration: 150,
+          onComplete: () => {
+            this.isInvulnerable = false;
+            player.alpha = 1;
+          }
+        });
+
+        // Knockback (reflect movement direction)
+        const kbForce = 200;
+        player.setVelocity(-player.body.velocity.x * 1.5, -player.body.velocity.y * 1.5);
+      }
+    }
+
+    reachPortal(player, portal) {
+      if (this.isGameOver) return;
+      this.isGameOver = true;
+      this.player.setVelocity(0, 0);
+      this.physics.pause();
+
+      const soundRule = this.logicRules.find(r => r.event === 'Collision' && r.target === 'Portal' && r.action === 'PlaySound');
+      if (soundRule && soundRule.value) {
+        try { this.sound.play(soundRule.value); } catch(e) {}
+      }
+
+      const isFinalLevel = this.currentSceneIndex >= projectScenes.length - 1;
+      const msg = isFinalLevel ? 'MAZE ESCAPED!' : 'STAGE CLEAR!';
+      const color = isFinalLevel ? '#facc15' : '#22c55e';
+
+      this.add.text(400, 300, msg, {
+        fontSize: '54px', fill: color, fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+      }).setOrigin(0.5);
+
+      this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
+
+      this.time.delayedCall(2500, () => {
+        if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+          if (isFinalLevel) {
+            onExit();
+          } else {
+            this.scene.restart({
+              currentSceneIndex: this.currentSceneIndex + 1,
+              globalCoins: this.globalCoins
+            });
+          }
+        }
+      });
+    }
+
+    update(time, delta) {
+      if (!this.player || this.isGameOver) return;
+
+      // ── Handle Enemy Patrols ──
+      this.enemies.getChildren().forEach(enemy => {
+        const rawEnemyLogic = enemy.engineLogic || {};
+        const enemyLogic = { ...rawEnemyLogic, ...(rawEnemyLogic.inputs || {}) };
+        const hasInputOverride = Object.keys(enemyLogic).some(k => k !== 'inputs' && k !== 'interactions' && enemyLogic[k] !== 'Fixed');
+        if (hasInputOverride) return; // ignore patrol if user mapped custom keyboard movement to enemies
+
+        const speed = 100;
+        if (enemy.patrolAxis === 'X') {
+          if (enemy.body.blocked.left || enemy.body.touching.left) { enemy.direction = 1; }
+          else if (enemy.body.blocked.right || enemy.body.touching.right) { enemy.direction = -1; }
+          enemy.setVelocityX(speed * enemy.direction);
+          enemy.setVelocityY(0);
+        } else {
+          if (enemy.body.blocked.up || enemy.body.touching.up) { enemy.direction = 1; }
+          else if (enemy.body.blocked.down || enemy.body.touching.down) { enemy.direction = -1; }
+          enemy.setVelocityY(speed * enemy.direction);
+          enemy.setVelocityX(0);
+        }
+      });
+
+      // ── Handle Top-Down Player 4-Way/8-Way Controls ──
+      const rawLogic = this.player.engineLogic || {};
+      const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
+      
+      const normalSpeed = 220;
+      const speed = this.player.speedBoostActive ? normalSpeed * 1.5 : normalSpeed;
+
+      let vx = 0;
+      let vy = 0;
+
+      // Read mapped inputs or fall back to standard arrows/WASD
+      const moveLeftMapped = Object.keys(logic).find(k => logic[k] === 'MoveLeft');
+      const moveRightMapped = Object.keys(logic).find(k => logic[k] === 'MoveRight');
+      const moveUpMapped = Object.keys(logic).find(k => logic[k] === 'MoveUp');
+      const moveDownMapped = Object.keys(logic).find(k => logic[k] === 'MoveDown');
+
+      const isLeft = (moveLeftMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveLeftMapped.toUpperCase()]).isDown) || this.keys.left.isDown || this.keys.a.isDown;
+      const isRight = (moveRightMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveRightMapped.toUpperCase()]).isDown) || this.keys.right.isDown || this.keys.d.isDown;
+      const isUp = (moveUpMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveUpMapped.toUpperCase()]).isDown) || this.keys.up.isDown || this.keys.w.isDown;
+      const isDown = (moveDownMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveDownMapped.toUpperCase()]).isDown) || this.keys.down.isDown || this.keys.s.isDown;
+
+      if (isLeft) vx = -speed;
+      else if (isRight) vx = speed;
+
+      if (isUp) vy = -speed;
+      else if (isDown) vy = speed;
+
+      this.player.setVelocity(vx, vy);
+
+      // ── Player Sprite Rotation ──
+      // Default SVG direction faces UP (0 degrees angle).
+      // Map movement vectors to angles:
+      if (vx !== 0 || vy !== 0) {
+        let angle = 0;
+        if (vy < 0) {
+          if (vx < 0) angle = 315;      // Up-Left
+          else if (vx > 0) angle = 45;   // Up-Right
+          else angle = 0;                // Up
+        } else if (vy > 0) {
+          if (vx < 0) angle = 225;      // Down-Left
+          else if (vx > 0) angle = 135;   // Down-Right
+          else angle = 180;              // Down
+        } else {
+          if (vx < 0) angle = 270;      // Left
+          else if (vx > 0) angle = 90;   // Right
+        }
+        this.player.setAngle(angle);
+      }
+    }
+  };
+};
