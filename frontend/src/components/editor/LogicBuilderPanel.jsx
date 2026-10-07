@@ -123,7 +123,19 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
     setCanvasItems(prev => prev.map(item => {
       if (item.id === selectedItem.id) {
         const parsed = item.content ? JSON.parse(item.content) : {};
-        parsed.physics = { ...(parsed.physics || { gravity: true, immovable: false, bounce: 0, cameraFollow: false }), [key]: value };
+        parsed.physics = { 
+          gravity: true, 
+          immovable: false, 
+          bounce: 0, 
+          cameraFollow: false,
+          collideWorldBounds: true,
+          isSensor: false,
+          doubleJump: false,
+          speed: 300,
+          jumpForce: 650,
+          ...(parsed.physics || {}), 
+          [key]: value 
+        };
         return { ...item, content: JSON.stringify(parsed) };
       }
       return item;
@@ -195,7 +207,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                <h4 className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] mb-4 border-b border-slate-700 pb-2 flex items-center gap-2">
                  <Settings2 size={12} className="text-emerald-400" /> Physical Properties
                </h4>
-               <div className="grid grid-cols-4 gap-4">
+               <div className="grid grid-cols-4 gap-3">
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                      <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Camera Follow</span>
                      <input 
@@ -215,11 +227,38 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                      />
                   </div>
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">World Bounds</span>
+                     <input 
+                        type="checkbox" 
+                        checked={JSON.parse(selectedItem.content || '{}').physics?.collideWorldBounds !== false}
+                        onChange={(e) => handlePhysicsChange('collideWorldBounds', e.target.checked)}
+                        className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Pass-Through (Sensor)</span>
+                     <input 
+                        type="checkbox" 
+                        checked={JSON.parse(selectedItem.content || '{}').physics?.isSensor || false}
+                        onChange={(e) => handlePhysicsChange('isSensor', e.target.checked)}
+                        className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                      <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Immovable (Solid)</span>
                      <input 
                         type="checkbox" 
                         checked={JSON.parse(selectedItem.content || '{}').physics?.immovable || false}
                         onChange={(e) => handlePhysicsChange('immovable', e.target.checked)}
+                        className="accent-emerald-500 w-4 h-4 cursor-pointer"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Air Double Jump</span>
+                     <input 
+                        type="checkbox" 
+                        checked={JSON.parse(selectedItem.content || '{}').physics?.doubleJump || false}
+                        onChange={(e) => handlePhysicsChange('doubleJump', e.target.checked)}
                         className="accent-emerald-500 w-4 h-4 cursor-pointer"
                      />
                   </div>
@@ -234,6 +273,35 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                         <option value={0.5}>50% (Bouncy)</option>
                         <option value={1}>100% (Super)</option>
                      </select>
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Move Speed</span>
+                     <input 
+                        type="number" 
+                        min="50" 
+                        max="1200" 
+                        step="25"
+                        value={JSON.parse(selectedItem.content || '{}').physics?.speed ?? 300}
+                        onChange={(e) => handlePhysicsChange('speed', parseInt(e.target.value) || 300)}
+                        className="w-16 bg-slate-900 border border-slate-700 text-cyan-400 text-[10px] p-1 rounded font-bold outline-none text-right"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between col-span-2">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Jump Force</span>
+                     <div className="flex items-center gap-2">
+                        <input 
+                           type="range" 
+                           min="300" 
+                           max="1200" 
+                           step="50"
+                           value={JSON.parse(selectedItem.content || '{}').physics?.jumpForce ?? 650}
+                           onChange={(e) => handlePhysicsChange('jumpForce', parseInt(e.target.value) || 650)}
+                           className="accent-cyan-400 h-1.5 bg-slate-900 rounded-lg cursor-pointer w-24"
+                        />
+                        <span className="text-cyan-400 font-mono text-[10px] font-bold min-w-[36px] text-right">
+                           {JSON.parse(selectedItem.content || '{}').physics?.jumpForce ?? 650}
+                        </span>
+                     </div>
                   </div>
                </div>
             </div>

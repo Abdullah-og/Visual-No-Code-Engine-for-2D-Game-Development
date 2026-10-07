@@ -260,7 +260,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         }
 
         interactions.forEach(rule => {
-          const targets = this.interactiveSprites.filter(s => rule.targetType === 'Any' || s.itemType === rule.targetType);
+          const targets = this.interactiveSprites.filter(s => s !== spriteA && (rule.targetType === 'Any' || s.itemType === rule.targetType));
           if (targets.length === 0) return;
 
           const executeAction = (source, target) => {
@@ -293,16 +293,35 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
               this.reachPortal(source, target);
             }
             else if (rule.action === 'DestroyTarget') {
-              this.playParticle(target.x, target.y, 'white');
+              if (this.playParticle) this.playParticle(target.x, target.y, 'white');
               target.destroy();
             }
             else if (rule.action === 'DestroySelf') {
-              this.playParticle(source.x, source.y, 'white');
+              if (this.playParticle) this.playParticle(source.x, source.y, 'white');
               source.destroy();
+            }
+            else if (rule.action === 'Grow') {
+              source.setScale(source.scaleX * 1.5, source.scaleY * 1.5);
+              target.destroy();
             }
             else if (rule.action === 'SpeedBoost') {
               source.speedBoostActive = true;
               this.time.delayedCall(3000, () => source.speedBoostActive = false);
+              target.destroy();
+            }
+            else if (rule.action === 'ReverseGravity') {
+              if (source.body) source.body.gravity.y = source.body.gravity.y > 0 ? -1000 : 1000;
+              target.destroy();
+            }
+            else if (rule.action === 'Explode') {
+              if (this.playParticle) this.playParticle(target.x, target.y, 'red');
+              source.destroy();
+              target.destroy();
+            }
+            else if (rule.action === 'SparkleCollect') {
+              if (this.playParticle) this.playParticle(target.x, target.y, 'gold');
+              this.globalCoins += 10;
+              if (this.scoreText) this.scoreText.setText('SCORE: ' + this.globalCoins);
               target.destroy();
             }
           };

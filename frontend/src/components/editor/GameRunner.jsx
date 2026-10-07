@@ -303,10 +303,12 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         // APPLY DYNAMIC PHYSICS PROPERTIES
         this.interactiveSprites.forEach(sprite => {
             if (sprite.body && sprite.body.type !== Phaser.Physics.Arcade.STATIC_BODY) {
-                const p = sprite.parsedPhysics;
+                const p = sprite.parsedPhysics || {};
                 if (p.gravity !== undefined) sprite.body.allowGravity = p.gravity;
                 if (p.immovable !== undefined) sprite.body.immovable = p.immovable;
                 if (p.bounce !== undefined) sprite.setBounce(p.bounce);
+                if (p.collideWorldBounds !== undefined) sprite.setCollideWorldBounds(p.collideWorldBounds);
+                if (p.isSensor !== undefined) sprite.body.isSensor = p.isSensor;
             }
         });
 
@@ -350,7 +352,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             }
 
             interactions.forEach(rule => {
-                const targets = this.interactiveSprites.filter(s => rule.targetType === 'Any' || s.itemType === rule.targetType);
+                const targets = this.interactiveSprites.filter(s => s !== spriteA && (rule.targetType === 'Any' || s.itemType === rule.targetType));
                 if (targets.length === 0) return;
 
                 const executeAction = (source, target) => {
@@ -672,13 +674,20 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         });
 
         // Dynamic Component-Centric Logic Processing
-        const speed = 250;
-        const jumpVelocity = -500;
-
         this.interactiveSprites.forEach(sprite => {
             if (!sprite || !sprite.body) return;
             const rawLogic = sprite.engineLogic || {};
             const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
+            const physProps = sprite.parsedPhysics || {};
+            const speed = physProps.speed ?? 300;
+            const jumpVelocity = -(physProps.jumpForce ?? 650);
+            const allowDoubleJump = physProps.doubleJump || false;
+
+            // Ground detection and jump counter reset
+            const isGrounded = sprite.body.touching.down || sprite.body.blocked.down || (sprite.body.onFloor && sprite.body.onFloor());
+            if (isGrounded) {
+                sprite.jumpCount = 0;
+            }
             
             // Check Horizontal Inputs
             let vx = 0;
@@ -706,16 +715,25 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 else if (vx > 0) sprite.setFlipX(false);
             }
 
-            // Check Jump Inputs
-            let tryJump = false;
-            if (this.keys.up.isDown && logic['ArrowUp'] === 'Jump') tryJump = true;
-            else if (this.keys.down.isDown && logic['ArrowDown'] === 'Jump') tryJump = true;
-            else if (this.keys.left.isDown && logic['ArrowLeft'] === 'Jump') tryJump = true;
-            else if (this.keys.right.isDown && logic['ArrowRight'] === 'Jump') tryJump = true;
-            else if (this.keys.space.isDown && logic['ArrowUp'] === 'Jump') tryJump = true; // allow space as alternative to up arrow for jump
-            
-            if (tryJump && (sprite.body.touching.down || sprite.body.blocked.down)) {
+            // Check Jump Inputs with reliable ground & double jump logic
+            let isJumpKeyDown = (
+                (this.keys.up.isDown && logic['ArrowUp'] === 'Jump') ||
+                (this.keys.down.isDown && logic['ArrowDown'] === 'Jump') ||
+                (this.keys.left.isDown && logic['ArrowLeft'] === 'Jump') ||
+                (this.keys.right.isDown && logic['ArrowRight'] === 'Jump') ||
+                (this.keys.space.isDown && (logic['Space'] === 'Jump' || logic['ArrowUp'] === 'Jump'))
+            );
+
+            const justPressedJump = isJumpKeyDown && !sprite.wasJumpKeyDown;
+            sprite.wasJumpKeyDown = isJumpKeyDown;
+
+            if (isGrounded && isJumpKeyDown) {
+                sprite.jumpCount = 1;
                 sprite.setVelocityY(jumpVelocity);
+            } else if (!isGrounded && allowDoubleJump && justPressedJump && (sprite.jumpCount || 0) < 2) {
+                sprite.jumpCount = (sprite.jumpCount || 0) + 1;
+                sprite.setVelocityY(jumpVelocity);
+                if (this.playParticle) this.playParticle(sprite.x, sprite.y, 'gold');
             }
 
             // Check Vertical Movement Inputs (MoveUp / MoveDown)

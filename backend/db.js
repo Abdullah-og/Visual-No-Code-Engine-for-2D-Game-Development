@@ -7,7 +7,7 @@ const pool = mysql.createPool({
     user: 'root',
     password: process.env.DB_PASS,
     database: 'vge_db',
-    waitForConnections: true,
+    waitForConnections: true,   
     connectionLimit: 10,
     queueLimit: 0
 });

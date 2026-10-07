@@ -407,6 +407,31 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
           );
           break;
 
+        case 'DestroyTarget':
+          if (col !== undefined && row !== undefined) {
+            const block = this.getBlockAt(col, row);
+            if (block) {
+              this.emitParticles(block.sprite.x, block.sprite.y, 'puzzle_particle_white', 15);
+              block.sprite.destroy();
+              this.blocks = this.blocks.filter(b => b !== block);
+              delete this.grid[`${col},${row}`];
+            }
+          }
+          break;
+
+        case 'Explode':
+          if (col !== undefined && row !== undefined) {
+            const block = this.getBlockAt(col, row);
+            if (block) {
+              this.emitParticles(block.sprite.x, block.sprite.y, 'puzzle_particle_purple', 25);
+              block.sprite.destroy();
+              this.blocks = this.blocks.filter(b => b !== block);
+              delete this.grid[`${col},${row}`];
+            }
+          }
+          this.emitParticles(this.playerData.sprite.x, this.playerData.sprite.y, 'puzzle_particle_purple', 25);
+          break;
+
         default:
           break;
       }
