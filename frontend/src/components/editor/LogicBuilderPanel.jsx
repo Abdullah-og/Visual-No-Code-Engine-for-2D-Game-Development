@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings2, X, MoveUp, MoveDown, MoveLeft, MoveRight, Layers, Plus, Trash2, Zap } from 'lucide-react';
+import { Settings2, X, MoveUp, MoveDown, MoveLeft, MoveRight, Layers, Plus, Trash2, Zap, Bot } from 'lucide-react';
 
 export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [], onClose }) => {
   const [selectedItemId, setSelectedItemId] = useState(null);
@@ -106,6 +106,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
 
   const interactionActions = [
     { value: 'AddScore', label: 'Add to Score (+1)' },
+    { value: 'TakeDamage', label: 'Take Damage (-25 HP)' },
     { value: 'GameOver', label: 'Game Over / Restart' },
     { value: 'NextScene', label: 'Next Scene / Win' },
     { value: 'DestroyTarget', label: 'Destroy Target' },
@@ -135,6 +136,24 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
           jumpForce: 650,
           ...(parsed.physics || {}), 
           [key]: value 
+        };
+        return { ...item, content: JSON.stringify(parsed) };
+      }
+      return item;
+    }));
+  };
+
+  const handleAiChange = (key, value) => {
+    if (!selectedItem) return;
+    setCanvasItems(prev => prev.map(item => {
+      if (item.id === selectedItem.id) {
+        const parsed = item.content ? JSON.parse(item.content) : {};
+        parsed.ai = {
+          aiMode: 'None',
+          patrolDistance: 150,
+          detectionRadius: 300,
+          ...(parsed.ai || {}),
+          [key]: value
         };
         return { ...item, content: JSON.stringify(parsed) };
       }
@@ -302,6 +321,53 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                            {JSON.parse(selectedItem.content || '{}').physics?.jumpForce ?? 650}
                         </span>
                      </div>
+                  </div>
+               </div>
+            </div>
+
+            {/* AI Behavior & Intelligence */}
+            <div className="mb-8">
+               <h4 className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] mb-4 border-b border-slate-700 pb-2 flex items-center gap-2">
+                 <Bot size={12} className="text-purple-400" /> AI Behavior & Intelligence
+               </h4>
+               <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">AI Mode</span>
+                     <select 
+                        value={JSON.parse(selectedItem.content || '{}').ai?.aiMode || 'None'}
+                        onChange={(e) => handleAiChange('aiMode', e.target.value)}
+                        className="bg-slate-900 border border-slate-700 text-purple-400 text-[10px] p-1 rounded font-bold outline-none cursor-pointer"
+                     >
+                        <option value="None">None (Manual)</option>
+                        <option value="PatrolH">Patrol Horizontal</option>
+                        <option value="PatrolV">Patrol Vertical</option>
+                        <option value="FollowPlayer">Follow Player (Chase)</option>
+                        <option value="Static">Static / Stationary</option>
+                     </select>
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Patrol Distance</span>
+                     <input 
+                        type="number" 
+                        min="50" 
+                        max="800" 
+                        step="25"
+                        value={JSON.parse(selectedItem.content || '{}').ai?.patrolDistance ?? 150}
+                        onChange={(e) => handleAiChange('patrolDistance', parseInt(e.target.value) || 150)}
+                        className="w-16 bg-slate-900 border border-slate-700 text-purple-400 text-[10px] p-1 rounded font-bold outline-none text-right"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Detection Radius</span>
+                     <input 
+                        type="number" 
+                        min="100" 
+                        max="1000" 
+                        step="50"
+                        value={JSON.parse(selectedItem.content || '{}').ai?.detectionRadius ?? 300}
+                        onChange={(e) => handleAiChange('detectionRadius', parseInt(e.target.value) || 300)}
+                        className="w-16 bg-slate-900 border border-slate-700 text-purple-400 text-[10px] p-1 rounded font-bold outline-none text-right"
+                     />
                   </div>
                </div>
             </div>

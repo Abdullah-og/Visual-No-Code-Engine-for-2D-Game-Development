@@ -226,12 +226,14 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             enemy.setDisplaySize(item.width, item.height);
             if (item.rotation) enemy.setAngle(item.rotation);
             enemy.startX = centerX;
+            enemy.startY = centerY - 20;
             enemy.patrolRange = 100;
             enemy.direction = 1;
             enemy.body.allowGravity = parsed.physics?.gravity !== false;
             enemy.engineLogic = parsed.logic || {};
             enemy.itemType = item.type;
             enemy.parsedPhysics = parsed.physics || {};
+            enemy.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(enemy);
             
             // Texture is 100x100. Use unscaled coordinates.
@@ -245,6 +247,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             spike.engineLogic = parsed.logic || {};
             spike.itemType = item.type;
             spike.parsedPhysics = parsed.physics || {};
+            spike.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(spike);
             
             // Texture is 100x100. We only want the bottom half.
@@ -259,6 +262,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             portal.engineLogic = parsed.logic || {};
             portal.itemType = item.type;
             portal.parsedPhysics = parsed.physics || {};
+            portal.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(portal);
             
             this.tweens.add({
@@ -281,6 +285,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             this.player.engineLogic = parsed.logic || {};
             this.player.itemType = item.type;
             this.player.parsedPhysics = parsed.physics || {};
+            this.player.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(this.player);
             
             // Texture is 100x100. Use unscaled coordinates.
@@ -296,6 +301,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             sprite.engineLogic = parsed.logic || {};
             sprite.itemType = item.type;
             sprite.parsedPhysics = parsed.physics || {};
+            sprite.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(sprite);
           }
         });
@@ -388,8 +394,54 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                                 this.coinParticles.emitParticleAt(target.x, target.y, 6);
                             }
                         }
-
                         target.destroy();
+                    }
+                    else if (rule.action === 'TakeDamage') {
+                        if (this.isInvulnerable) return;
+
+                        if (this.playerHealth === undefined) this.playerHealth = 100;
+                        this.playerHealth -= 25;
+                        if (this.playerHealth < 0) this.playerHealth = 0;
+
+                        // Update health bar UI
+                        if (this.healthBarFill) {
+                            this.healthBarFill.width = 200 * (this.playerHealth / 100);
+                            if (this.playerHealth <= 30) this.healthBarFill.fillColor = 0xef4444;
+                        }
+
+                        if (source && source.active) {
+                            const dmgText = this.add.text(source.x, source.y - 20, '-25 HP', { 
+                                fontSize: '18px', 
+                                fill: '#ef4444', 
+                                fontStyle: 'bold',
+                                stroke: '#000000',
+                                strokeThickness: 4
+                            });
+                            this.tweens.add({
+                                targets: dmgText,
+                                y: dmgText.y - 40,
+                                alpha: 0,
+                                duration: 800,
+                                onComplete: () => dmgText.destroy()
+                            });
+
+                            this.isInvulnerable = true;
+                            this.tweens.add({
+                                targets: source,
+                                alpha: 0.3,
+                                yoyo: true,
+                                repeat: 5,
+                                duration: 100,
+                                onComplete: () => {
+                                    if (source && source.active) source.setAlpha(1);
+                                    this.isInvulnerable = false;
+                                }
+                            });
+                        }
+
+                        if (this.playerHealth <= 0) {
+                            this.hitHazard(source, target);
+                        }
                     }
                     else if (rule.action === 'GameOver' || rule.action === 'HitHazard') this.hitHazard(source, target);
                     else if (rule.action === 'NextScene') this.reachPortal(source, target);
@@ -649,28 +701,55 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
               return; // Skip normal platformer controls
         }
 
-        this.enemies.getChildren().forEach(enemy => {
-            // Only patrol if NO inputs are bound
-            const rawEnemyLogic = enemy.engineLogic || {};
-            const enemyLogic = { ...rawEnemyLogic, ...(rawEnemyLogic.inputs || {}) };
-            // Ignore nested objects or interactions array in the values check
-            const hasInputLogic = Object.keys(enemyLogic).some(k => k !== 'inputs' && k !== 'interactions' && enemyLogic[k] !== 'Fixed');
-            if (hasInputLogic) return;
+        // Dynamic AI Behavior Processing for all NPCs/Enemies
+        this.interactiveSprites.forEach(sprite => {
+            if (!sprite || !sprite.body || sprite.itemType === 'Player') return;
+            
+            const ai = sprite.aiConfig || {};
+            const aiMode = ai.aiMode || (sprite.itemType === 'Enemy' ? 'PatrolH' : 'None');
+            if (aiMode === 'None') return;
 
-            if (enemy.body.blocked.right || enemy.body.touching.right) {
-                enemy.direction = -1;
-                enemy.setFlipX(true);
-            } else if (enemy.body.blocked.left || enemy.body.touching.left) {
-                enemy.direction = 1;
-                enemy.setFlipX(false);
-            } else if (enemy.x > enemy.startX + enemy.patrolRange) {
-                enemy.direction = -1;
-                enemy.setFlipX(true);
-            } else if (enemy.x < enemy.startX - enemy.patrolRange) {
-                enemy.direction = 1;
-                enemy.setFlipX(false);
+            const speed = sprite.parsedPhysics?.speed ?? 120;
+            const range = ai.patrolDistance ?? 150;
+            const radius = ai.detectionRadius ?? 300;
+
+            if (aiMode === 'PatrolH') {
+                if (sprite.startX === undefined) sprite.startX = sprite.x;
+                if (sprite.direction === undefined) sprite.direction = 1;
+
+                if (sprite.body.blocked.right || sprite.body.touching.right || sprite.x > sprite.startX + range) {
+                    sprite.direction = -1;
+                    if (sprite.setFlipX) sprite.setFlipX(true);
+                } else if (sprite.body.blocked.left || sprite.body.touching.left || sprite.x < sprite.startX - range) {
+                    sprite.direction = 1;
+                    if (sprite.setFlipX) sprite.setFlipX(false);
+                }
+                sprite.setVelocityX(speed * sprite.direction);
+            } 
+            else if (aiMode === 'PatrolV') {
+                if (sprite.startY === undefined) sprite.startY = sprite.y;
+                if (sprite.vDirection === undefined) sprite.vDirection = 1;
+
+                if (sprite.body.blocked.down || sprite.body.touching.down || sprite.y > sprite.startY + range) {
+                    sprite.vDirection = -1;
+                } else if (sprite.body.blocked.up || sprite.body.touching.up || sprite.y < sprite.startY - range) {
+                    sprite.vDirection = 1;
+                }
+                sprite.setVelocityY(speed * sprite.vDirection);
+            } 
+            else if (aiMode === 'FollowPlayer' && this.player && this.player.active) {
+                const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, this.player.x, this.player.y);
+                if (dist <= radius) {
+                    const angle = Phaser.Math.Angle.Between(sprite.x, sprite.y, this.player.x, this.player.y);
+                    this.physics.velocityFromRotation(angle, speed, sprite.body.velocity);
+                    if (sprite.setFlipX) sprite.setFlipX(sprite.body.velocity.x < 0);
+                } else {
+                    sprite.setVelocity(0, 0);
+                }
             }
-            enemy.setVelocityX(100 * enemy.direction);
+            else if (aiMode === 'Static') {
+                sprite.setVelocity(0, 0);
+            }
         });
 
         // Dynamic Component-Centric Logic Processing

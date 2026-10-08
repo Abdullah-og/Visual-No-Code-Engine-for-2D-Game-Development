@@ -286,6 +286,38 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
               }
               target.destroy();
             }
+            else if (rule.action === 'TakeDamage') {
+              if (this.isInvulnerable) return;
+              this.playerHealth -= 25;
+              if (this.playerHealth < 0) this.playerHealth = 0;
+              if (this.healthBarFill) this.healthBarFill.width = 200 * (this.playerHealth / 100);
+
+              if (source && source.active) {
+                const dmgText = this.add.text(source.x, source.y - 20, '-25 HP', { 
+                  fontSize: '18px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+                });
+                this.tweens.add({
+                  targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy()
+                });
+
+                this.isInvulnerable = true;
+                this.tweens.add({
+                  targets: source,
+                  alpha: 0.3,
+                  yoyo: true,
+                  repeat: 5,
+                  duration: 100,
+                  onComplete: () => {
+                    if (source && source.active) source.setAlpha(1);
+                    this.isInvulnerable = false;
+                  }
+                });
+              }
+
+              if (this.playerHealth <= 0) {
+                this.hitHazard(source, target);
+              }
+            }
             else if (rule.action === 'GameOver' || rule.action === 'HitHazard') {
               this.hitHazard(source, target);
             }

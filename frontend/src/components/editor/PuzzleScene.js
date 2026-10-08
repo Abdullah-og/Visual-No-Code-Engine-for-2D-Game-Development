@@ -371,6 +371,39 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
           );
           break;
 
+        case 'TakeDamage':
+          if (this.isInvulnerable) return false;
+          if (this.playerHealth === undefined) this.playerHealth = 100;
+          this.playerHealth -= 25;
+          
+          if (this.playerData && this.playerData.sprite) {
+            const dmgText = this.add.text(this.playerData.sprite.x, this.playerData.sprite.y - 20, '-25 HP', { 
+              fontSize: '18px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+            });
+            this.tweens.add({
+              targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy()
+            });
+
+            this.isInvulnerable = true;
+            this.tweens.add({
+              targets: this.playerData.sprite,
+              alpha: 0.3,
+              yoyo: true,
+              repeat: 5,
+              duration: 100,
+              onComplete: () => {
+                if (this.playerData && this.playerData.sprite && this.playerData.sprite.active) this.playerData.sprite.setAlpha(1);
+                this.isInvulnerable = false;
+              }
+            });
+          }
+
+          if (this.playerHealth <= 0) {
+            this.resetPuzzle();
+            return true;
+          }
+          break;
+
         case 'GameOver':
           this.resetPuzzle();
           return true; // Indicates state change/halt
@@ -762,6 +795,8 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
 
       // Reset counters
       this.totalMoves = 0;
+      this.playerHealth = 100;
+      this.isInvulnerable = false;
       this.updateTextSafe(this.moveText, 'MOVES: 0');
       this.allSwitchesWereActive = false;
 
