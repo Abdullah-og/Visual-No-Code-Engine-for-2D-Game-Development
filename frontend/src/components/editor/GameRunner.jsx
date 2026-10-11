@@ -35,6 +35,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
   useEffect(() => {
     if (!gameContainerRef.current) return;
     if (projectScenes.length === 0) return;
+    console.log('[GameRunner] projectScenes:', projectScenes.length, projectScenes.map(s => s.id));
+    console.log('[GameRunner] allComponents keys:', Object.keys(allComponents));
 
     class MainScene extends Phaser.Scene {
       constructor() {
@@ -47,21 +49,25 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         this.timeRemaining = data.timeRemaining !== undefined ? data.timeRemaining : -1;
         this.currentSceneIndex = data.currentSceneIndex || 0;
         this.playerHealth = data.playerHealth !== undefined ? data.playerHealth : 100;
-        this.templateId = data.templateId;
+        this.templateId = data.templateId || this.templateId || templateId;
         this.isInvulnerable = false;
+        this.isGameOver = false;
         
         if (this.timerEvent) {
             this.time.removeEvent(this.timerEvent);
         }
         
-        // Fetch current scene data
-        this.sceneData = projectScenes[this.currentSceneIndex];
-        this.canvasItems = allComponents[this.sceneData.id] || [];
+        // Fetch current scene data safely
+        this.sceneData = projectScenes[this.currentSceneIndex] || projectScenes[0];
+        this.canvasItems = (this.sceneData && allComponents[this.sceneData.id]) ? allComponents[this.sceneData.id] : [];
+        console.log('[MainScene.init] sceneIndex:', this.currentSceneIndex, 'sceneId:', this.sceneData?.id, 'canvasItems:', this.canvasItems.length, 'totalScenes:', projectScenes.length);
         
         // Logic rules
         this.logicRules = this.canvasItems
             .filter(i => i.type === 'LogicRule' && i.content)
-            .map(i => JSON.parse(i.content));
+            .map(i => {
+              try { return JSON.parse(i.content); } catch (e) { return {}; }
+            });
 
         // Determine if timer should be set/resumed
         if (data.timeRemaining !== undefined) {
@@ -78,16 +84,33 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
       }
 
       preload() {
-        // Load textures for THIS scene
-        this.canvasItems.forEach(item => {
-          const parsed = item.content ? JSON.parse(item.content) : {};
-          if (parsed.image_url) {
-             if (parsed.image_url.startsWith('data:image/svg+xml')) {
-                const blobUrl = getSvgBlobUrl(parsed.image_url);
-                this.load.svg(item.id, blobUrl, { width: item.width, height: item.height });
-             } else {
-                this.load.image(item.id, parsed.image_url);
-             }
+        // Collect ALL items across ALL scenes so all textures are preloaded upfront
+        const allItems = [];
+        if (allComponents) {
+          Object.values(allComponents).forEach(items => {
+            if (Array.isArray(items)) allItems.push(...items);
+          });
+        }
+        if (Array.isArray(this.canvasItems)) {
+          allItems.push(...this.canvasItems);
+        }
+
+        // Load textures for ALL scenes
+        allItems.forEach(item => {
+          if (!item || !item.id) return;
+          if (this.textures.exists(item.id)) return;
+          try {
+            const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
+            if (parsed.image_url) {
+               if (parsed.image_url.startsWith('data:image/svg+xml')) {
+                  const blobUrl = getSvgBlobUrl(parsed.image_url);
+                  this.load.svg(item.id, blobUrl, { width: item.width || 64, height: item.height || 64 });
+               } else {
+                  this.load.image(item.id, parsed.image_url);
+               }
+            }
+          } catch(e) {
+            console.error("Error preloading texture", item.id, e);
           }
         });
 
@@ -100,9 +123,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         });
         
         // PRELOAD AUDIO ASSETS ATTACHED TO INTERACTIONS
-        this.canvasItems.forEach(item => {
+        allItems.forEach(item => {
            try {
-             const parsed = item.content ? JSON.parse(item.content) : {};
+             const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
              const logic = parsed.logic || {};
              const interactions = logic.interactions || [];
              interactions.forEach(rule => {
@@ -125,9 +148,13 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
       create() {
         this.isGameOver = false;
+        this.isInvulnerable = false;
+        this.physics.resume(); // CRITICAL: Always resume physics on scene create/restart
+
         this.isEndless = this.templateId === 'endless_runner';
         if (this.isEndless) this.endlessBlueprints = [];
         this.interactiveSprites = [];
+        this.player = null;
 
         this.platforms = this.physics.add.staticGroup();
         this.spikes = this.physics.add.group({ allowGravity: false, immovable: true });
@@ -136,13 +163,50 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         this.portals = this.physics.add.staticGroup();
 
         const g = this.make.graphics({x: 0, y: 0, add: false});
-        g.fillStyle(0xffffff, 1);
-        g.fillRect(0, 0, 6, 6);
-        g.generateTexture('particle_white', 6, 6);
+        if (!this.textures.exists('particle_white')) {
+          g.fillStyle(0xffffff, 1);
+          g.fillRect(0, 0, 6, 6);
+          g.generateTexture('particle_white', 6, 6);
+        }
 
         // Predefine particle colors
-        g.clear(); g.fillStyle(0xfacc15, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('particle_gold', 6, 6);
-        g.clear(); g.fillStyle(0xef4444, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('particle_red', 6, 6);
+        if (!this.textures.exists('particle_gold')) {
+          g.clear(); g.fillStyle(0xfacc15, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('particle_gold', 6, 6);
+        }
+        if (!this.textures.exists('particle_red')) {
+          g.clear(); g.fillStyle(0xef4444, 1); g.fillRect(0, 0, 6, 6); g.generateTexture('particle_red', 6, 6);
+        }
+
+        // Robust procedural fallbacks if SVG/image textures fail or for empty scenes
+        if (!this.textures.exists('fallback_player')) {
+          g.clear(); g.fillStyle(0xfca5a5, 1); g.fillCircle(32, 32, 28);
+          g.lineStyle(4, 0xef4444, 1); g.strokeCircle(32, 32, 28);
+          g.generateTexture('fallback_player', 64, 64);
+        }
+        if (!this.textures.exists('fallback_platform')) {
+          g.clear(); g.fillStyle(0x8b4513, 1); g.fillRect(0, 0, 200, 40);
+          g.fillStyle(0x22c55e, 1); g.fillRect(0, 0, 200, 10);
+          g.generateTexture('fallback_platform', 200, 40);
+        }
+        if (!this.textures.exists('fallback_coin')) {
+          g.clear(); g.fillStyle(0xeab308, 1); g.fillCircle(16, 16, 14);
+          g.fillStyle(0xfde047, 1); g.fillCircle(16, 16, 10);
+          g.generateTexture('fallback_coin', 32, 32);
+        }
+        if (!this.textures.exists('fallback_portal')) {
+          g.clear(); g.fillStyle(0xfacc15, 1); g.fillCircle(30, 30, 26);
+          g.fillStyle(0xca8a04, 1); g.fillCircle(30, 30, 16);
+          g.generateTexture('fallback_portal', 60, 60);
+        }
+        if (!this.textures.exists('fallback_enemy')) {
+          g.clear(); g.fillStyle(0xa8a2be, 1); g.fillRect(0, 0, 50, 50);
+          g.generateTexture('fallback_enemy', 50, 50);
+        }
+        if (!this.textures.exists('fallback_spike')) {
+          g.clear(); g.fillStyle(0xd1d5db, 1); g.fillTriangle(0, 32, 32, 0, 64, 32);
+          g.generateTexture('fallback_spike', 64, 32);
+        }
+        g.destroy();
 
         this.coinParticles = this.add.particles(0, 0, 'particle_white', {
             speed: { min: -50, max: 50 },
@@ -167,23 +231,31 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         };
 
         this.canvasItems.forEach(item => {
-          const parsed = item.content ? JSON.parse(item.content) : {};
+          let parsed = {};
+          try {
+            parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
+          } catch (e) {
+            console.error("Error parsing component JSON in create", item.id, e);
+          }
           const centerX = item.x + (item.width / 2);
           const centerY = item.y + (item.height / 2);
 
           if (item.type === "Background" || item.type === "Scenery") {
             if (this.isEndless) return; // Ignore user-placed scenery/backgrounds in endless mode, we handle it procedurally
-            const bg = this.add.image(centerX, centerY, item.id);
-            bg.setDisplaySize(item.width, item.height);
-            if (item.rotation) bg.setAngle(item.rotation);
-            bg.setDepth(-100);
+            if (this.textures.exists(item.id)) {
+              const bg = this.add.image(centerX, centerY, item.id);
+              bg.setDisplaySize(item.width, item.height);
+              if (item.rotation) bg.setAngle(item.rotation);
+              bg.setDepth(-100);
+            }
           } 
           else if (item.type === "Platform") {
             if (this.isEndless) {
                 this.endlessBlueprints.push({ item, parsed, type: 'Platform' });
                 return; // Do not spawn as static in endless mode
             }
-            const plat = this.physics.add.sprite(centerX, centerY, item.id);
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_platform';
+            const plat = this.physics.add.sprite(centerX, centerY, tex);
             plat.setDisplaySize(item.width, item.height);
             if (item.rotation) plat.setAngle(item.rotation);
             plat.body.allowGravity = parsed.physics?.gravity || false;
@@ -198,7 +270,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 this.endlessBlueprints.push({ item, parsed, type: 'Coin' });
                 return; 
             }
-            const coin = this.coins.create(centerX, centerY, item.id);
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_coin';
+            const coin = this.coins.create(centerX, centerY, tex);
             coin.setDisplaySize(item.width, item.height);
             coin.body.allowGravity = false;
             if (item.rotation) coin.setAngle(item.rotation);
@@ -221,8 +294,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 this.endlessBlueprints.push({ item, parsed, type: 'Enemy' });
                 return; 
             }
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_enemy';
             // Spawn higher to prevent getting stuck in platform bounds
-            const enemy = this.enemies.create(centerX, centerY - 20, item.id);
+            const enemy = this.enemies.create(centerX, centerY - 20, tex);
             enemy.setDisplaySize(item.width, item.height);
             if (item.rotation) enemy.setAngle(item.rotation);
             enemy.startX = centerX;
@@ -236,12 +310,12 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             enemy.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(enemy);
             
-            // Texture is 100x100. Use unscaled coordinates.
-            enemy.body.setSize(70, 70);
-            enemy.body.setOffset(15, 30);
+            // Texture bounds
+            enemy.body.setSize(Math.min(item.width * 0.8, 70), Math.min(item.height * 0.8, 70));
           }
           else if (item.type === "Spike") {
-            const spike = this.spikes.create(centerX, centerY, item.id);
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_spike';
+            const spike = this.spikes.create(centerX, centerY, tex);
             spike.setDisplaySize(item.width, item.height);
             if (item.rotation) spike.setAngle(item.rotation);
             spike.engineLogic = parsed.logic || {};
@@ -250,12 +324,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             spike.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(spike);
             
-            // Texture is 100x100. We only want the bottom half.
-            spike.body.setSize(80, 50);
-            spike.body.setOffset(10, 50);
+            spike.body.setSize(item.width * 0.8, item.height * 0.6);
           }
           else if (item.type === "Portal") {
-            const portal = this.portals.create(centerX, centerY, item.id);
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_portal';
+            const portal = this.portals.create(centerX, centerY, tex);
             portal.setDisplaySize(item.width, item.height);
             if (item.rotation) portal.setAngle(item.rotation);
             portal.refreshBody();
@@ -274,10 +347,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             });
           }
           else if (item.type === "Player") {
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_player';
             // Spawn higher to prevent embedding in platforms
-            this.player = this.physics.add.sprite(centerX, centerY - 20, item.id);
+            this.player = this.physics.add.sprite(centerX, centerY - 20, tex);
             this.player.setDisplaySize(item.width, item.height);
-            if (parsed.physics?.collideWorldBounds) {
+            if (parsed.physics?.collideWorldBounds !== false) {
                this.physics.world.setBounds(0, 0, 800, 600);
                this.player.setCollideWorldBounds(true);
             }
@@ -288,12 +362,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             this.player.aiConfig = parsed.ai || {};
             this.interactiveSprites.push(this.player);
             
-            // Texture is 100x100. Use unscaled coordinates.
-            this.player.body.setSize(60, 80);
-            this.player.body.setOffset(20, 20);
+            this.player.body.setSize(item.width * 0.7, item.height * 0.8);
           }
           else if (item.type === "CustomSprite") {
-            const sprite = this.physics.add.sprite(centerX, centerY, item.id);
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_player';
+            const sprite = this.physics.add.sprite(centerX, centerY, tex);
             sprite.setDisplaySize(item.width, item.height);
             if (item.rotation) sprite.setAngle(item.rotation);
             sprite.body.allowGravity = parsed.physics?.gravity !== false;
@@ -305,6 +378,52 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             this.interactiveSprites.push(sprite);
           }
         });
+
+        // ── FALLBACK ENTITIES IF SCENE IS EMPTY OR MISSING CRITICAL PIECES ──
+        if (!this.player && !this.isEndless) {
+          const spawnX = 80;
+          const spawnY = 380;
+          this.player = this.physics.add.sprite(spawnX, spawnY, 'fallback_player');
+          this.player.setDisplaySize(64, 64);
+          this.physics.world.setBounds(0, 0, 800, 600);
+          this.player.setCollideWorldBounds(true);
+          this.player.engineLogic = {
+            inputs: {
+              ArrowLeft: "MoveLeft",
+              ArrowRight: "MoveRight",
+              ArrowUp: "Jump",
+              Space: "Jump"
+            },
+            interactions: [
+              { targetType: "Coin", action: "AddScore" },
+              { targetType: "Enemy", action: "GameOver" },
+              { targetType: "Spike", action: "GameOver" },
+              { targetType: "Portal", action: "NextScene" },
+              { targetType: "Platform", action: "Bounce" }
+            ]
+          };
+          this.player.itemType = 'Player';
+          this.player.parsedPhysics = { gravity: true, collideWorldBounds: true, cameraFollow: true };
+          this.interactiveSprites.push(this.player);
+        }
+
+        if (this.platforms.getChildren().length === 0 && !this.isEndless) {
+          const ground = this.platforms.create(400, 560, 'fallback_platform');
+          ground.setDisplaySize(800, 60);
+          ground.refreshBody();
+          ground.itemType = 'Platform';
+          ground.parsedPhysics = { isStatic: true };
+          this.interactiveSprites.push(ground);
+        }
+
+        if (this.portals.getChildren().length === 0 && !this.isEndless) {
+          const portal = this.portals.create(720, 480, 'fallback_portal');
+          portal.setDisplaySize(60, 60);
+          portal.refreshBody();
+          portal.itemType = 'Portal';
+          this.interactiveSprites.push(portal);
+          this.tweens.add({ targets: portal, angle: 360, duration: 2000, repeat: -1 });
+        }
 
         // APPLY DYNAMIC PHYSICS PROPERTIES
         this.interactiveSprites.forEach(sprite => {
@@ -395,6 +514,16 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                             }
                         }
                         target.destroy();
+
+                        // If all coins are collected and there are NO portals in the level, auto-clear level!
+                        if (!this.isEndless && this.portals.getChildren().length === 0) {
+                            const remaining = this.coins.getChildren().filter(c => c !== target && c.active).length;
+                            if (remaining === 0 && !this.isGameOver) {
+                                this.time.delayedCall(400, () => {
+                                    if (!this.isGameOver) this.reachPortal(source, null);
+                                });
+                            }
+                        }
                     }
                     else if (rule.action === 'TakeDamage') {
                         if (this.isInvulnerable) return;
@@ -931,9 +1060,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
               this.time.delayedCall(2000, () => {
                   if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+                      this.physics.resume();
                       this.scene.restart({ 
                           currentSceneIndex: this.currentSceneIndex,
                           globalCoins: this.globalCoins,
+                          templateId: this.templateId,
                           timeRemaining: this.timeRemaining > 0 ? this.timeRemaining : undefined,
                           playerHealth: 100 // Reset Health
                       });
@@ -988,16 +1119,29 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           }
           
           const isFinalLevel = this.currentSceneIndex >= projectScenes.length - 1;
+          const nextScene = (!isFinalLevel && projectScenes[this.currentSceneIndex + 1]) 
+              ? projectScenes[this.currentSceneIndex + 1] 
+              : null;
+          const nextSceneName = nextScene ? (nextScene.name || `Scene ${this.currentSceneIndex + 2}`) : '';
+
           const msg = isFinalLevel ? 'GAME COMPLETE' : 'LEVEL CLEARED';
           const color = isFinalLevel ? '#facc15' : '#22c55e';
 
-          this.add.text(400, 300, msg, {
-              fontSize: '54px', fill: color, fontFamily: 'Arial', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
-          }).setOrigin(0.5);
-          
-          this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
+          this.add.text(400, 260, msg, {
+              fontSize: '54px', fill: color, fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000000', strokeThickness: 6
+          }).setOrigin(0.5).setScrollFactor(0).setDepth(300);
 
-          this.time.delayedCall(2500, () => {
+          if (!isFinalLevel) {
+              this.add.text(400, 330, `Loading ${nextSceneName}...`, {
+                  fontSize: '22px', fill: '#ffffff', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+              }).setOrigin(0.5).setScrollFactor(0).setDepth(300);
+          }
+          
+          if (player && player.active) {
+              this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
+          }
+
+          this.time.delayedCall(2000, () => {
               if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
                   if (isFinalLevel) {
                       this.saveCoinsToAssetStore().then(() => {
@@ -1005,9 +1149,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                       });
                   } else {
                       // GO TO NEXT LEVEL
+                      this.physics.resume();
                       this.scene.restart({ 
                           currentSceneIndex: this.currentSceneIndex + 1,
                           globalCoins: this.globalCoins,
+                          templateId: this.templateId,
                           timeRemaining: undefined // Reset timer for new level
                       });
                   }

@@ -163,7 +163,7 @@ const Editor = ({ user }) => {
       const res = await fetch(`http://localhost:4000/scenes/${sceneId}/components`);
       const data = await res.json();
 
-      if (data.length === 0 && template && template.defaultComponents && scenes.length <= 1) {
+      if (data.length === 0 && template && template.defaultComponents) {
         // Assign temporary unique IDs for client-side keys and dnd stability
         const tempIdBase = Date.now();
         const componentsWithTempIds = template.defaultComponents.map((c, idx) => ({
@@ -238,9 +238,43 @@ const Editor = ({ user }) => {
       });
       if (res.ok) {
         const newScene = await res.json();
-        setScenes([...scenes, newScene]);
+        setScenes(prev => [...prev, newScene]);
         setActiveSceneId(newScene.id);
-        setCanvasItems([]);
+
+        if (activeTemplate && activeTemplate.defaultComponents) {
+          const tempIdBase = Date.now();
+          const componentsWithTempIds = activeTemplate.defaultComponents.map((c, idx) => ({
+            ...c,
+            id: c.id ? c.id.toString() : `temp_${c.type}_${idx}_${tempIdBase}`
+          }));
+          setCanvasItems(componentsWithTempIds);
+
+          try {
+            const saveRes = await fetch(`http://localhost:4000/scenes/${newScene.id}/components/save`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(activeTemplate.defaultComponents),
+            });
+            if (saveRes.ok) {
+              const reloadRes = await fetch(`http://localhost:4000/scenes/${newScene.id}/components`);
+              if (reloadRes.ok) {
+                const reloadedData = await reloadRes.json();
+                setCanvasItems(reloadedData.map(c => ({
+                  id: c.id.toString(),
+                  type: c.type,
+                  x: c.x, y: c.y,
+                  width: c.width || 120, height: c.height || 60,
+                  rotation: c.rotation || 0,
+                  content: c.content || "",
+                })));
+              }
+            }
+          } catch (saveErr) {
+            console.error("Failed to auto-save default components for new scene", saveErr);
+          }
+        } else {
+          setCanvasItems([]);
+        }
       }
     } catch (err) { console.error(err); }
   };
@@ -355,8 +389,19 @@ const Editor = ({ user }) => {
 
   const handleExecuteRender = async () => {
     if (activeSceneId) await handleSave();
+    let currentScenes = scenes;
+    try {
+      const sceneRes = await fetch(`http://localhost:4000/scenes/project/${projectId}`);
+      if (sceneRes.ok) {
+        currentScenes = await sceneRes.json();
+        setScenes(currentScenes);
+      }
+    } catch (e) {
+      console.error("Error refreshing scenes before execution", e);
+    }
+
     const comps = {};
-    for (const scene of scenes) {
+    for (const scene of currentScenes) {
       try {
         const res = await fetch(`http://localhost:4000/scenes/${scene.id}/components`);
         if (res.ok) {

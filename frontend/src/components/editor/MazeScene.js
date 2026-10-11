@@ -52,16 +52,32 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
     }
 
     preload() {
-      // Preload textures
-      this.canvasItems.forEach(item => {
-        const parsed = item.content ? JSON.parse(item.content) : {};
-        if (parsed.image_url) {
-          if (parsed.image_url.startsWith('data:image/svg+xml')) {
-            const blobUrl = getSvgBlobUrl(parsed.image_url);
-            this.load.svg(item.id, blobUrl, { width: item.width, height: item.height });
-          } else {
-            this.load.image(item.id, parsed.image_url);
+      // Preload textures for all scenes
+      const allItems = [];
+      if (allComponents) {
+        Object.values(allComponents).forEach(items => {
+          if (Array.isArray(items)) allItems.push(...items);
+        });
+      }
+      if (Array.isArray(this.canvasItems)) {
+        allItems.push(...this.canvasItems);
+      }
+
+      allItems.forEach(item => {
+        if (!item || !item.id) return;
+        if (this.textures.exists(item.id)) return;
+        try {
+          const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
+          if (parsed.image_url) {
+            if (parsed.image_url.startsWith('data:image/svg+xml')) {
+              const blobUrl = getSvgBlobUrl(parsed.image_url);
+              this.load.svg(item.id, blobUrl, { width: item.width || 64, height: item.height || 64 });
+            } else {
+              this.load.image(item.id, parsed.image_url);
+            }
           }
+        } catch(e) {
+          console.error("Error preloading texture in MazeScene", item.id, e);
         }
       });
 
@@ -74,9 +90,9 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
       });
 
       // Preload interaction sounds
-      this.canvasItems.forEach(item => {
+      allItems.forEach(item => {
         try {
-          const parsed = item.content ? JSON.parse(item.content) : {};
+          const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
           const logic = parsed.logic || {};
           const interactions = logic.interactions || [];
           interactions.forEach(rule => {
@@ -99,6 +115,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
 
     create() {
       this.isGameOver = false;
+      this.physics.resume();
       this.interactiveSprites = [];
 
       this.platforms = this.physics.add.staticGroup();
@@ -509,20 +526,32 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
       }
 
       const isFinalLevel = this.currentSceneIndex >= projectScenes.length - 1;
+      const nextScene = (!isFinalLevel && projectScenes[this.currentSceneIndex + 1]) 
+        ? projectScenes[this.currentSceneIndex + 1] 
+        : null;
+      const nextSceneName = nextScene ? (nextScene.name || `Stage ${this.currentSceneIndex + 2}`) : '';
+
       const msg = isFinalLevel ? 'MAZE ESCAPED!' : 'STAGE CLEAR!';
       const color = isFinalLevel ? '#facc15' : '#22c55e';
 
-      this.add.text(400, 300, msg, {
-        fontSize: '54px', fill: color, fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
-      }).setOrigin(0.5);
+      this.add.text(400, 260, msg, {
+        fontSize: '54px', fill: color, fontStyle: 'bold', stroke: '#000000', strokeThickness: 6
+      }).setOrigin(0.5).setDepth(200);
+
+      if (!isFinalLevel) {
+        this.add.text(400, 330, `Loading ${nextSceneName}...`, {
+          fontSize: '22px', fill: '#ffffff', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5).setDepth(200);
+      }
 
       this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
 
-      this.time.delayedCall(2500, () => {
+      this.time.delayedCall(2000, () => {
         if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
           if (isFinalLevel) {
             onExit();
           } else {
+            this.physics.resume();
             this.scene.restart({
               currentSceneIndex: this.currentSceneIndex + 1,
               globalCoins: this.globalCoins

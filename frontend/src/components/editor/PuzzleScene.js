@@ -82,15 +82,31 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
 
     // ── PRELOAD ───────────────────────────────────────
     preload() {
-      this.canvasItems.forEach(item => {
-        const parsed = item.content ? JSON.parse(item.content) : {};
-        if (parsed.image_url) {
-          if (parsed.image_url.startsWith('data:image/svg+xml')) {
-            const blobUrl = getSvgBlobUrl(parsed.image_url);
-            this.load.svg(item.id, blobUrl, { width: item.width, height: item.height });
-          } else {
-            this.load.image(item.id, parsed.image_url);
+      const allItems = [];
+      if (allComponents) {
+        Object.values(allComponents).forEach(items => {
+          if (Array.isArray(items)) allItems.push(...items);
+        });
+      }
+      if (Array.isArray(this.canvasItems)) {
+        allItems.push(...this.canvasItems);
+      }
+
+      allItems.forEach(item => {
+        if (!item || !item.id) return;
+        if (this.textures.exists(item.id)) return;
+        try {
+          const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
+          if (parsed.image_url) {
+            if (parsed.image_url.startsWith('data:image/svg+xml')) {
+              const blobUrl = getSvgBlobUrl(parsed.image_url);
+              this.load.svg(item.id, blobUrl, { width: item.width || 64, height: item.height || 64 });
+            } else {
+              this.load.image(item.id, parsed.image_url);
+            }
           }
+        } catch(e) {
+          console.error("Error preloading texture in PuzzleScene", item.id, e);
         }
       });
 
