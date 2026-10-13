@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as Phaser from 'phaser';
-import { X } from 'lucide-react';
+import { X, Play, Pause, RotateCcw, Volume2, VolumeX, ChevronDown } from 'lucide-react';
 import { createPuzzleScene } from './PuzzleScene';
 import { createMazeScene } from './MazeScene';
 import { createRunnerScene } from './RunnerScene';
@@ -28,9 +28,148 @@ const getSvgBlobUrl = (dataUri) => {
   }
 };
 
-export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets = [], projectId, templateId, onExit }) => {
+export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets = [], projectId, templateId, activeSceneId, onExit }) => {
   const gameContainerRef = useRef(null);
   const gameInstanceRef = useRef(null);
+
+  // Testing Simulation State
+  const [isPaused, setIsPaused] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [fps, setFps] = useState(60);
+  const [currentSceneIdx, setCurrentSceneIdx] = useState(() => {
+    const foundIdx = projectScenes.findIndex(s => s.id === activeSceneId);
+    return foundIdx >= 0 ? foundIdx : 0;
+  });
+
+  const isPausedRef = useRef(isPaused);
+  isPausedRef.current = isPaused;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
+  const currentSceneIdxRef = useRef(currentSceneIdx);
+  currentSceneIdxRef.current = currentSceneIdx;
+
+  const getActiveScene = useCallback(() => {
+    if (!gameInstanceRef.current || !gameInstanceRef.current.scene) return null;
+    const scenes = gameInstanceRef.current.scene.getScenes(false);
+    if (!scenes || scenes.length === 0) return null;
+    return scenes.find(s => s.sys && (s.sys.settings.active || s.sys.settings.isPaused)) || scenes[0];
+  }, []);
+
+  const togglePause = useCallback(() => {
+    const activeScene = getActiveScene();
+    if (!activeScene || !activeScene.scene) return;
+
+    if (isPausedRef.current) {
+      activeScene.scene.resume();
+      if (activeScene.physics && activeScene.physics.world) {
+        activeScene.physics.resume();
+      }
+      setIsPaused(false);
+      if (gameInstanceRef.current && gameInstanceRef.current.canvas) {
+        gameInstanceRef.current.canvas.focus();
+      }
+    } else {
+      activeScene.scene.pause();
+      if (activeScene.physics && activeScene.physics.world) {
+        activeScene.physics.pause();
+      }
+      setIsPaused(true);
+    }
+  }, [getActiveScene]);
+
+  const handleRestartLevel = useCallback(() => {
+    const activeScene = getActiveScene();
+    if (!activeScene || !activeScene.scene) return;
+
+    if (activeScene.physics && activeScene.physics.world) {
+      activeScene.physics.resume();
+    }
+    const targetIdx = activeScene.currentSceneIndex !== undefined 
+      ? activeScene.currentSceneIndex 
+      : currentSceneIdxRef.current;
+
+    activeScene.scene.restart({
+      currentSceneIndex: targetIdx,
+      globalCoins: 0,
+      totalMoves: 0,
+      playerHealth: 100,
+      templateId: templateId
+    });
+    setIsPaused(false);
+    if (gameInstanceRef.current && gameInstanceRef.current.canvas) {
+      setTimeout(() => gameInstanceRef.current?.canvas?.focus(), 50);
+    }
+  }, [getActiveScene, templateId]);
+
+  const toggleMute = useCallback(() => {
+    const nextMuted = !isMutedRef.current;
+    setIsMuted(nextMuted);
+    if (gameInstanceRef.current && gameInstanceRef.current.sound) {
+      gameInstanceRef.current.sound.mute = nextMuted;
+    }
+  }, []);
+
+  const handleSwitchScene = useCallback((targetIdx) => {
+    const activeScene = getActiveScene();
+    if (!activeScene || !activeScene.scene) return;
+
+    if (activeScene.physics && activeScene.physics.world) {
+      activeScene.physics.resume();
+    }
+
+    activeScene.scene.restart({
+      currentSceneIndex: targetIdx,
+      globalCoins: 0,
+      totalMoves: 0,
+      playerHealth: 100,
+      templateId: templateId
+    });
+    setCurrentSceneIdx(targetIdx);
+    setIsPaused(false);
+    if (gameInstanceRef.current && gameInstanceRef.current.canvas) {
+      setTimeout(() => gameInstanceRef.current?.canvas?.focus(), 50);
+    }
+  }, [getActiveScene, templateId]);
+
+  // Real-time FPS monitoring and active scene tracking
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (gameInstanceRef.current) {
+        if (gameInstanceRef.current.loop) {
+          const actual = Math.round(gameInstanceRef.current.loop.actualFps || 0);
+          setFps(actual);
+        }
+        const activeScene = getActiveScene();
+        if (activeScene && activeScene.currentSceneIndex !== undefined && activeScene.currentSceneIndex !== currentSceneIdxRef.current) {
+          setCurrentSceneIdx(activeScene.currentSceneIndex);
+        }
+      }
+    }, 250);
+
+    return () => clearInterval(interval);
+  }, [getActiveScene]);
+
+  // Simulation Keyboard Shortcuts: [P]/[Esc] Pause, [R] Restart, [M] Mute
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const tag = e.target.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        togglePause();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleRestartLevel();
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleMute();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [togglePause, handleRestartLevel, toggleMute]);
 
   useEffect(() => {
     if (!gameContainerRef.current) return;
@@ -407,16 +546,19 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           this.interactiveSprites.push(this.player);
         }
 
-        if (this.platforms.getChildren().length === 0 && !this.isEndless) {
-          const ground = this.platforms.create(400, 560, 'fallback_platform');
+        const hasExistingPlatform = this.interactiveSprites.some(s => s.itemType === 'Platform');
+        if (!hasExistingPlatform && !this.isEndless) {
+          const ground = this.physics.add.sprite(400, 570, 'fallback_platform');
           ground.setDisplaySize(800, 60);
-          ground.refreshBody();
+          ground.body.allowGravity = false;
+          ground.body.immovable = true;
           ground.itemType = 'Platform';
-          ground.parsedPhysics = { isStatic: true };
+          ground.parsedPhysics = { isStatic: true, immovable: true };
           this.interactiveSprites.push(ground);
         }
 
-        if (this.portals.getChildren().length === 0 && !this.isEndless) {
+        const hasExistingPortal = this.interactiveSprites.some(s => s.itemType === 'Portal');
+        if (!hasExistingPortal && !this.isEndless) {
           const portal = this.portals.create(720, 480, 'fallback_portal');
           portal.setDisplaySize(60, 60);
           portal.refreshBody();
@@ -1058,8 +1200,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                   fontSize: '64px', fill: '#ef4444', fontFamily: 'Arial', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
               }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
 
-              this.time.delayedCall(2000, () => {
-                  if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+              this.time.delayedCall(1500, () => {
+                  if (this.scene && this.sys) {
                       this.physics.resume();
                       this.scene.restart({ 
                           currentSceneIndex: this.currentSceneIndex,
@@ -1141,10 +1283,10 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
               this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
           }
 
-          this.time.delayedCall(2000, () => {
-              if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+          this.time.delayedCall(1500, () => {
+              if (this.scene && this.sys) {
                   if (isFinalLevel) {
-                      this.saveCoinsToAssetStore().then(() => {
+                      this.saveCoinsToAssetStore().finally(() => {
                           onExit(); // Close runner and return to editor
                       });
                   } else {
@@ -1190,6 +1332,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         postBoot: function (game) {
           // Immediately focus the game canvas so keyboard inputs work without needing to click
           game.canvas.focus();
+          if (game.sound) {
+            game.sound.mute = isMutedRef.current;
+          }
         }
       },
       scene: [ActiveScene]
@@ -1197,9 +1342,10 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
     gameInstanceRef.current = new Phaser.Game(config);
 
-    // Initial Start
+    // Initial Start with initialSceneIndex from activeSceneId
+    const initialIndex = Math.max(0, projectScenes.findIndex(s => s.id === activeSceneId));
     gameInstanceRef.current.scene.start(sceneKey, { 
-        currentSceneIndex: 0, 
+        currentSceneIndex: initialIndex, 
         globalCoins: 0,
         totalMoves: 0,
         templateId: templateId
@@ -1221,20 +1367,166 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
   const isPuzzleMode = templateId === 'puzzle';
 
   return (
-    <div className={`absolute inset-0 z-[150] ${isPuzzleMode ? 'bg-[#0f172a]' : 'bg-[#3b82f6]'} flex flex-col`}>
-      <div className={`h-14 ${isPuzzleMode ? 'bg-[#1e1b4b] border-b border-[#a78bfa]' : 'bg-[#1e3a8a] border-b border-[#facc15]'} px-6 flex items-center justify-between shadow-lg`}>
-         <div className="flex items-center gap-3">
-            <div className={`w-3 h-3 ${isPuzzleMode ? 'bg-[#a78bfa]' : 'bg-[#facc15]'} rounded-full shadow-sm animate-pulse`}></div>
-            <span className="text-white font-bold tracking-widest uppercase text-xs">
-              {isPuzzleMode ? 'Puzzle Execution Active' : 'Game Execution Active'}
+    <div className="absolute inset-0 z-[150] bg-[#080b13] flex flex-col select-none overflow-hidden font-sans">
+      {/* TESTING SIMULATION TOP BAR */}
+      <div className="h-14 bg-[#0c101a] border-b border-[#1e2538] px-5 flex items-center justify-between shadow-2xl z-20 shrink-0">
+        {/* Left Side: Status & Scene Picker */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/40 border border-white/5">
+            <div className={`w-2.5 h-2.5 rounded-full ${
+              isPaused ? 'bg-amber-400' : 'bg-cyan-400'
+            } shadow-sm animate-pulse`}></div>
+            <span className="text-white font-bold tracking-wider uppercase text-[11px]">
+              {isPaused ? 'Simulation Paused' : 'Simulation Active'}
             </span>
-         </div>
-         <button onClick={onExit} className="px-5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold uppercase transition-colors flex items-center gap-2 border border-white/30">
-            <X size={16}/> Terminate Game
-         </button>
+          </div>
+
+          {/* Level / Scene Selector Dropdown */}
+          {projectScenes.length > 1 && (
+            <div className="relative flex items-center">
+              <select
+                value={currentSceneIdx}
+                onChange={(e) => handleSwitchScene(Number(e.target.value))}
+                className="bg-[#0f1422] text-cyan-300 text-xs font-bold py-1 px-2.5 pr-6 rounded-lg border border-[#1e2538] hover:border-cyan-500/50 focus:outline-none focus:border-cyan-400 transition-colors cursor-pointer appearance-none"
+              >
+                {projectScenes.map((sc, idx) => (
+                  <option key={sc.id || idx} value={idx}>
+                    Scene {idx + 1}: {sc.name || `Level ${idx + 1}`}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={12} className="absolute right-2 text-cyan-400 pointer-events-none" />
+            </div>
+          )}
+        </div>
+
+        {/* Center: Quick Simulation Controls */}
+        <div className="flex items-center gap-2">
+          {/* Pause / Resume Button */}
+          <button
+            onClick={togglePause}
+            title={isPaused ? "Resume Gameplay (P / Esc)" : "Pause Gameplay (P / Esc)"}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+              isPaused
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                : 'bg-[#121622] text-slate-300 border-[#1e2538] hover:bg-[#1a2033] hover:text-white'
+            }`}
+          >
+            {isPaused ? <Play size={13} className="fill-amber-300 text-amber-300" /> : <Pause size={13} />}
+            <span>{isPaused ? 'Resume' : 'Pause'}</span>
+            <span className="text-[9px] font-mono opacity-60 ml-0.5">[P]</span>
+          </button>
+
+          {/* Restart Level Button */}
+          <button
+            onClick={handleRestartLevel}
+            title="Restart Current Level (R)"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#121622] hover:bg-[#1a2033] text-slate-300 hover:text-white rounded-lg text-xs font-bold transition-all border border-[#1e2538] hover:border-slate-600 group"
+          >
+            <RotateCcw size={13} className="group-hover:-rotate-90 transition-transform duration-200" />
+            <span>Restart</span>
+            <span className="text-[9px] font-mono opacity-60 ml-0.5">[R]</span>
+          </button>
+
+          {/* Mute / Unmute Button */}
+          <button
+            onClick={toggleMute}
+            title={isMuted ? "Unmute Audio (M)" : "Mute Audio (M)"}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+              isMuted
+                ? 'bg-red-500/20 text-red-300 border-red-500/40 hover:bg-red-500/30'
+                : 'bg-[#121622] text-slate-300 border-[#1e2538] hover:bg-[#1a2033] hover:text-white'
+            }`}
+          >
+            {isMuted ? <VolumeX size={13} className="text-red-400" /> : <Volume2 size={13} className="text-cyan-400" />}
+            <span>{isMuted ? 'Muted' : 'Audio On'}</span>
+            <span className="text-[9px] font-mono opacity-60 ml-0.5">[M]</span>
+          </button>
+        </div>
+
+        {/* Right Side: Real-time FPS & Terminate */}
+        <div className="flex items-center gap-3">
+          {/* FPS Counter Badge */}
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0d121f] rounded-lg border border-[#1e2538] font-mono text-[11px] shadow-inner">
+            <span className={`w-2 h-2 rounded-full ${
+              isPaused ? 'bg-amber-400' :
+              fps >= 50 ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' :
+              fps >= 30 ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' :
+              'bg-red-500 shadow-[0_0_8px_#ef4444]'
+            } animate-pulse`}></span>
+            <span className="font-bold text-slate-200">
+              {isPaused ? 'PAUSED' : `${fps} FPS`}
+            </span>
+          </div>
+
+          {/* Terminate Game Button */}
+          <button
+            onClick={onExit}
+            title="Terminate Test Simulation"
+            className="px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 border border-red-500/30 hover:border-red-500/50"
+          >
+            <X size={14} />
+            <span>Exit</span>
+          </button>
+        </div>
       </div>
       
-      <div className="flex-1 w-full relative overflow-hidden" ref={gameContainerRef}></div>
+      {/* GAME CANVAS CONTAINER & PAUSE OVERLAY */}
+      <div className="flex-1 w-full relative overflow-hidden" ref={gameContainerRef}>
+        {/* PAUSED MODAL OVERLAY */}
+        {isPaused && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-in fade-in duration-150">
+            <div className="bg-[#0b0f19]/95 border border-cyan-500/30 rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl shadow-cyan-500/10 text-center flex flex-col items-center">
+              <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-4 shadow-inner">
+                <Pause size={28} />
+              </div>
+
+              <h2 className="text-xl font-black text-white uppercase tracking-wider mb-1">
+                Simulation Paused
+              </h2>
+              <p className="text-xs text-slate-400 mb-6">
+                Game physics, update ticks, and audio timers are suspended.
+              </p>
+
+              <div className="w-full flex flex-col gap-2.5">
+                <button
+                  onClick={togglePause}
+                  className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-black font-black rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2"
+                >
+                  <Play size={14} className="fill-black" />
+                  <span>Resume Gameplay</span>
+                  <span className="text-[10px] font-mono opacity-70 ml-1">[P / Esc]</span>
+                </button>
+
+                <button
+                  onClick={handleRestartLevel}
+                  className="w-full py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-slate-200 hover:text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                >
+                  <RotateCcw size={14} />
+                  <span>Restart Level</span>
+                  <span className="text-[10px] font-mono text-slate-400 ml-1">[R]</span>
+                </button>
+
+                <button
+                  onClick={onExit}
+                  className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                >
+                  <X size={14} />
+                  <span>Exit to Editor</span>
+                </button>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-[#1e2538] w-full flex items-center justify-around text-[10px] font-mono text-slate-400">
+                <span><b className="text-cyan-400">P</b> Pause</span>
+                <span>•</span>
+                <span><b className="text-cyan-400">R</b> Restart</span>
+                <span>•</span>
+                <span><b className="text-cyan-400">M</b> Mute</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

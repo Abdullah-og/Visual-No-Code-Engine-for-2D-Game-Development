@@ -301,8 +301,8 @@ export const createRunnerScene = (projectScenes, allComponents, audioAssets, onE
           fontSize: '48px', fill: '#f43f5e', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
         }).setOrigin(0.5).setScrollFactor(0).setDepth(300);
 
-        this.time.delayedCall(2000, () => {
-          if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+        this.time.delayedCall(1500, () => {
+          if (this.scene && this.sys) {
             this.scene.restart({
               globalCoins: 0,
               playerHealth: 100

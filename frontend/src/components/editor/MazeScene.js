@@ -485,8 +485,8 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
         }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
 
-        this.time.delayedCall(2000, () => {
-          if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+        this.time.delayedCall(1500, () => {
+          if (this.scene && this.sys) {
             this.scene.restart({
               currentSceneIndex: this.currentSceneIndex,
               globalCoins: this.globalCoins,
@@ -546,8 +546,8 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
 
       this.tweens.add({ targets: player, scaleX: 0, scaleY: 0, angle: 360, duration: 1000 });
 
-      this.time.delayedCall(2000, () => {
-        if (this.sys && this.sys.isActive() && this.sys.sceneManager) {
+      this.time.delayedCall(1500, () => {
+        if (this.scene && this.sys) {
           if (isFinalLevel) {
             onExit();
           } else {

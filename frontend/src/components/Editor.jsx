@@ -218,6 +218,26 @@ const Editor = ({ user }) => {
     }
   }, [activeSceneId, activeTemplate]);
 
+  // Global Keyboard Shortcuts for One-Click Testing Simulation (Ctrl+Enter or F5)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      const tag = e.target.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+
+      if ((e.ctrlKey && e.key === 'Enter') || e.key === 'F5') {
+        e.preventDefault();
+        if (!isPlaying) {
+          handleExecuteRender();
+        } else {
+          setIsPlaying(false);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isPlaying, scenes, canvasItems, activeSceneId, activeTemplate, projectId]);
+
   const handleAddScene = async () => {
     if (activeSceneId) {
       try {
@@ -479,8 +499,14 @@ const Editor = ({ user }) => {
           <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[10px] font-black uppercase transition-colors">
             <Save size={14} /> Save
           </button>
-          <button onClick={handleExecuteRender} className="flex items-center gap-2 px-6 py-2.5 bg-cyan-500 text-black rounded-xl text-[10px] font-black uppercase transition-colors hover:bg-cyan-400">
-            <Play size={14} /> Execute Game
+          <button
+            onClick={handleExecuteRender}
+            title="One-Click Play Test Simulation (Ctrl + Enter / F5)"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-black rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 group"
+          >
+            <Play size={13} className="fill-black group-hover:scale-110 transition-transform" />
+            <span>Play Test</span>
+            <span className="text-[8px] bg-black/20 text-black/80 px-1.5 py-0.5 rounded font-mono font-bold border border-black/10">Ctrl+↵</span>
           </button>
         </div>
       </header>
@@ -706,6 +732,7 @@ const Editor = ({ user }) => {
           audioAssets={audioAssets}
           projectId={projectId}
           templateId={activeTemplate.id}
+          activeSceneId={activeSceneId}
           onExit={() => setIsPlaying(false)}
         />
       )}
