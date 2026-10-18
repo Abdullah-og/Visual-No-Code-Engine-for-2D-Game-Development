@@ -337,8 +337,15 @@ export const createRunnerScene = (projectScenes, allComponents, audioAssets, onE
       }
 
       // ── Process Input Lane Switching ──
-      const leftPressed = Phaser.Input.Keyboard.JustDown(this.keys.left) || Phaser.Input.Keyboard.JustDown(this.keys.a);
-      const rightPressed = Phaser.Input.Keyboard.JustDown(this.keys.right) || Phaser.Input.Keyboard.JustDown(this.keys.d);
+      const rawLogic = (this.player && this.player.engineLogic) || {};
+      const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
+      const hasInputs = rawLogic.inputs && Object.keys(rawLogic.inputs).length > 0;
+
+      const canMoveLeft = hasInputs ? (logic['ArrowLeft'] === 'MoveLeft' || logic['KeyA'] === 'MoveLeft') : true;
+      const canMoveRight = hasInputs ? (logic['ArrowRight'] === 'MoveRight' || logic['KeyD'] === 'MoveRight') : true;
+
+      const leftPressed = canMoveLeft && (Phaser.Input.Keyboard.JustDown(this.keys.left) || Phaser.Input.Keyboard.JustDown(this.keys.a));
+      const rightPressed = canMoveRight && (Phaser.Input.Keyboard.JustDown(this.keys.right) || Phaser.Input.Keyboard.JustDown(this.keys.d));
       const jumpPressed = Phaser.Input.Keyboard.JustDown(this.keys.up) || Phaser.Input.Keyboard.JustDown(this.keys.space) || Phaser.Input.Keyboard.JustDown(this.keys.w);
       const duckPressed = this.keys.down.isDown || this.keys.s.isDown;
 

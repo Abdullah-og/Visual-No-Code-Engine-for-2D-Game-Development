@@ -1,28 +1,89 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings2, X, MoveUp, MoveDown, MoveLeft, MoveRight, Layers, Plus, Trash2, Zap, Bot } from 'lucide-react';
 
 export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [], onClose }) => {
-  const [selectedItemId, setSelectedItemId] = useState(null);
-
   const configurableItems = canvasItems.filter(item => 
     !['Background', 'Scenery', 'LogicRule'].includes(item.type)
   );
 
+  const [selectedItemId, setSelectedItemId] = useState(() => {
+    const playerItem = canvasItems.find(i => i.type === 'Player');
+    return playerItem ? playerItem.id : (configurableItems[0]?.id || null);
+  });
+
   const availableTargetTypes = Array.from(new Set(configurableItems.map(i => i.type)));
 
   const selectedItem = canvasItems.find(i => i.id === selectedItemId);
-  const rawLogic = selectedItem && selectedItem.content 
-    ? (JSON.parse(selectedItem.content).logic || {}) 
+  const isPlayer = selectedItem?.type === 'Player';
+  const parsedItemContent = selectedItem && selectedItem.content 
+    ? (typeof selectedItem.content === 'string' ? JSON.parse(selectedItem.content) : selectedItem.content)
     : {};
+  const rawLogic = parsedItemContent.logic || {};
 
-  // Legacy format migration
-  const inputs = rawLogic.inputs || {
-    ArrowUp: rawLogic.ArrowUp || 'Fixed',
-    ArrowDown: rawLogic.ArrowDown || 'Fixed',
-    ArrowLeft: rawLogic.ArrowLeft || 'Fixed',
-    ArrowRight: rawLogic.ArrowRight || 'Fixed'
+  const hasGravity = parsedItemContent.physics?.gravity !== false;
+  const defaultPlayerInputs = hasGravity ? {
+    ArrowLeft: 'MoveLeft',
+    ArrowRight: 'MoveRight',
+    ArrowUp: 'Jump',
+    ArrowDown: 'Fixed',
+    Space: 'Jump'
+  } : {
+    ArrowLeft: 'MoveLeft',
+    ArrowRight: 'MoveRight',
+    ArrowUp: 'MoveUp',
+    ArrowDown: 'MoveDown',
+    Space: 'Fixed'
   };
-  const interactions = rawLogic.interactions || [];
+
+  const defaultPlayerInteractions = [
+    { targetType: 'Coin', action: 'AddScore' },
+    { targetType: 'Enemy', action: 'GameOver' },
+    { targetType: 'Spike', action: 'GameOver' },
+    { targetType: 'Portal', action: 'NextScene' },
+    { targetType: 'Platform', action: 'Bounce' }
+  ];
+
+  // Resolve inputs: if custom inputs exist, use them. If it's Player without custom inputs, use defaultPlayerInputs.
+  const rawInputs = rawLogic.inputs;
+  const inputs = rawInputs && Object.keys(rawInputs).length > 0
+    ? {
+        Space: rawInputs.Space || (isPlayer ? defaultPlayerInputs.Space : 'Fixed'),
+        ArrowUp: rawInputs.ArrowUp || (isPlayer ? defaultPlayerInputs.ArrowUp : 'Fixed'),
+        ArrowDown: rawInputs.ArrowDown || (isPlayer ? defaultPlayerInputs.ArrowDown : 'Fixed'),
+        ArrowLeft: rawInputs.ArrowLeft || (isPlayer ? defaultPlayerInputs.ArrowLeft : 'Fixed'),
+        ArrowRight: rawInputs.ArrowRight || (isPlayer ? defaultPlayerInputs.ArrowRight : 'Fixed')
+      }
+    : (isPlayer ? defaultPlayerInputs : {
+        Space: 'Fixed',
+        ArrowUp: 'Fixed',
+        ArrowDown: 'Fixed',
+        ArrowLeft: 'Fixed',
+        ArrowRight: 'Fixed'
+      });
+
+  const interactions = (rawLogic.interactions && rawLogic.interactions.length > 0)
+    ? rawLogic.interactions
+    : (isPlayer ? defaultPlayerInteractions : []);
+
+  // Auto-sync default logic to player content if missing so that canvasItems always stores active rules
+  useEffect(() => {
+    if (selectedItem && selectedItem.type === 'Player') {
+      const parsed = selectedItem.content ? JSON.parse(selectedItem.content) : {};
+      const needsInputs = !parsed.logic || !parsed.logic.inputs || Object.keys(parsed.logic.inputs).length === 0;
+      const needsInteractions = !parsed.logic || !parsed.logic.interactions || parsed.logic.interactions.length === 0;
+
+      if (needsInputs || needsInteractions) {
+        parsed.logic = {
+          inputs: needsInputs ? defaultPlayerInputs : parsed.logic.inputs,
+          interactions: needsInteractions ? defaultPlayerInteractions : parsed.logic.interactions
+        };
+
+        setCanvasItems(prev => prev.map(item => 
+          item.id === selectedItem.id ? { ...item, content: JSON.stringify(parsed) } : item
+        ));
+      }
+    }
+  }, [selectedItemId]);
 
   const handleLogicChange = (key, action) => {
     if (!selectedItem) return;
@@ -30,11 +91,17 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
       if (item.id === selectedItem.id) {
         const parsed = item.content ? JSON.parse(item.content) : {};
         const oldLogic = parsed.logic || {};
+        const currentInputs = (oldLogic.inputs && Object.keys(oldLogic.inputs).length > 0)
+          ? oldLogic.inputs 
+          : (item.type === 'Player' ? defaultPlayerInputs : {});
+
         parsed.logic = {
-          inputs: { ...(oldLogic.inputs || {}), [key]: action },
-          interactions: oldLogic.interactions || []
+          inputs: { ...currentInputs, [key]: action },
+          interactions: (oldLogic.interactions && oldLogic.interactions.length > 0)
+            ? oldLogic.interactions
+            : (item.type === 'Player' ? defaultPlayerInteractions : [])
         };
-        parsed.physics = parsed.physics || { gravity: true, immovable: false, bounce: 0 };
+        parsed.physics = parsed.physics || { gravity: hasGravity, immovable: false, bounce: 0 };
         return { ...item, content: JSON.stringify(parsed) };
       }
       return item;
@@ -47,9 +114,15 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
       if (item.id === selectedItem.id) {
         const parsed = item.content ? JSON.parse(item.content) : {};
         const oldLogic = parsed.logic || {};
-        const currentInteractions = oldLogic.interactions || [];
+        const currentInteractions = (oldLogic.interactions && oldLogic.interactions.length > 0)
+          ? oldLogic.interactions
+          : (item.type === 'Player' ? defaultPlayerInteractions : []);
+        const currentInputs = (oldLogic.inputs && Object.keys(oldLogic.inputs).length > 0)
+          ? oldLogic.inputs 
+          : (item.type === 'Player' ? defaultPlayerInputs : {});
+
         parsed.logic = {
-          inputs: oldLogic.inputs || {},
+          inputs: currentInputs,
           interactions: [...currentInteractions, { targetType: availableTargetTypes[0] || 'Any', action: 'Bounce' }]
         };
         return { ...item, content: JSON.stringify(parsed) };
@@ -150,6 +223,8 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
         const parsed = item.content ? JSON.parse(item.content) : {};
         parsed.ai = {
           aiMode: 'None',
+          speed: 120,
+          damage: 25,
           patrolDistance: 150,
           detectionRadius: 300,
           ...(parsed.ai || {}),
@@ -344,6 +419,30 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                         <option value="FollowPlayer">Follow Player (Chase)</option>
                         <option value="Static">Static / Stationary</option>
                      </select>
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Movement Speed</span>
+                     <input 
+                        type="number" 
+                        min="30" 
+                        max="800" 
+                        step="10"
+                        value={JSON.parse(selectedItem.content || '{}').ai?.speed ?? 120}
+                        onChange={(e) => handleAiChange('speed', parseInt(e.target.value) || 120)}
+                        className="w-16 bg-slate-900 border border-slate-700 text-purple-400 text-[10px] p-1 rounded font-bold outline-none text-right"
+                     />
+                  </div>
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Attack Damage</span>
+                     <input 
+                        type="number" 
+                        min="5" 
+                        max="100" 
+                        step="5"
+                        value={JSON.parse(selectedItem.content || '{}').ai?.damage ?? 25}
+                        onChange={(e) => handleAiChange('damage', parseInt(e.target.value) || 25)}
+                        className="w-16 bg-slate-900 border border-slate-700 text-purple-400 text-[10px] p-1 rounded font-bold outline-none text-right"
+                     />
                   </div>
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                      <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Patrol Distance</span>

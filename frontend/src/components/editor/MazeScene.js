@@ -209,16 +209,28 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           enemy.engineLogic = parsed.logic || {};
           enemy.itemType = item.type;
           enemy.parsedPhysics = parsed.physics || {};
+          enemy.aiConfig = parsed.ai || {};
           this.interactiveSprites.push(enemy);
         }
-        else if (item.type === "Spike") {
+        else if (item.type === "Spike" || item.type === "Hazard" || item.type === "Trap") {
           const spike = this.spikes.create(centerX, centerY, item.id);
           spike.setDisplaySize(item.width, item.height);
           spike.body.setSize(item.width * 0.8, item.height * 0.8);
           spike.engineLogic = parsed.logic || {};
           spike.itemType = item.type;
           spike.parsedPhysics = parsed.physics || {};
+          spike.aiConfig = parsed.ai || {};
           this.interactiveSprites.push(spike);
+        }
+        else if (item.type === "Obstacle") {
+          const obstacle = this.platforms.create(centerX, centerY, item.id);
+          obstacle.setDisplaySize(item.width, item.height);
+          obstacle.refreshBody();
+          obstacle.engineLogic = parsed.logic || {};
+          obstacle.itemType = item.type;
+          obstacle.parsedPhysics = parsed.physics || {};
+          obstacle.aiConfig = parsed.ai || {};
+          this.interactiveSprites.push(obstacle);
         }
         else if (item.type === "Portal") {
           const portal = this.portals.create(centerX, centerY, item.id);
@@ -305,12 +317,17 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
             }
             else if (rule.action === 'TakeDamage') {
               if (this.isInvulnerable) return;
-              this.playerHealth -= 25;
+
+              const dmgAmount = (target && target.aiConfig && target.aiConfig.damage) 
+                ? target.aiConfig.damage 
+                : (rule.damage || 25);
+
+              this.playerHealth -= dmgAmount;
               if (this.playerHealth < 0) this.playerHealth = 0;
               if (this.healthBarFill) this.healthBarFill.width = 200 * (this.playerHealth / 100);
 
               if (source && source.active) {
-                const dmgText = this.add.text(source.x, source.y - 20, '-25 HP', { 
+                const dmgText = this.add.text(source.x, source.y - 20, `-${dmgAmount} HP`, { 
                   fontSize: '18px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
                 });
                 this.tweens.add({
@@ -329,6 +346,12 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
                     this.isInvulnerable = false;
                   }
                 });
+
+                // Top-down knockback away from hazard
+                if (source.body && target) {
+                  const angle = Phaser.Math.Angle.Between(target.x, target.y, source.x, source.y);
+                  this.physics.velocityFromRotation(angle, 200, source.body.velocity);
+                }
               }
 
               if (this.playerHealth <= 0) {
@@ -393,6 +416,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
         left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
         right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
+        space: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
         w: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
         s: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
         a: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
@@ -458,8 +482,10 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
 
       let targetStr = 'System';
       let damage = 0;
-      if (this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = 35; }
-      else if (this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = 50; }
+      if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = hazard?.aiConfig?.damage || 35; }
+      else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = hazard?.aiConfig?.damage || 50; }
+      else if (hazard?.aiConfig?.damage) { damage = hazard.aiConfig.damage; }
+      else { damage = 25; }
 
       const soundRule = this.logicRules.find(r => r.event === 'Collision' && (r.target === targetStr || r.target === 'Player') && r.action === 'PlaySound');
       if (soundRule && soundRule.value) {
@@ -564,24 +590,56 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
     update(time, delta) {
       if (!this.player || this.isGameOver) return;
 
-      // ── Handle Enemy Patrols ──
+      // ── Handle Enemy Patrols & Dynamic AI ──
       this.enemies.getChildren().forEach(enemy => {
         const rawEnemyLogic = enemy.engineLogic || {};
         const enemyLogic = { ...rawEnemyLogic, ...(rawEnemyLogic.inputs || {}) };
         const hasInputOverride = Object.keys(enemyLogic).some(k => k !== 'inputs' && k !== 'interactions' && enemyLogic[k] !== 'Fixed');
-        if (hasInputOverride) return; // ignore patrol if user mapped custom keyboard movement to enemies
+        if (hasInputOverride) return;
 
-        const speed = 100;
-        if (enemy.patrolAxis === 'X') {
-          if (enemy.body.blocked.left || enemy.body.touching.left) { enemy.direction = 1; }
-          else if (enemy.body.blocked.right || enemy.body.touching.right) { enemy.direction = -1; }
+        const ai = enemy.aiConfig || {};
+        const aiMode = ai.aiMode || (enemy.itemType === 'Enemy' ? 'PatrolH' : 'None');
+        if (aiMode === 'None') return;
+
+        const speed = ai.speed || enemy.parsedPhysics?.speed || 100;
+        const range = ai.patrolDistance ?? 150;
+        const radius = ai.detectionRadius ?? 300;
+
+        if (aiMode === 'PatrolH') {
+          if (enemy.startX === undefined) enemy.startX = enemy.x;
+          if (enemy.direction === undefined) enemy.direction = 1;
+
+          if (enemy.body.blocked.right || enemy.body.touching.right || enemy.x > enemy.startX + range) {
+            enemy.direction = -1;
+            if (enemy.setFlipX) enemy.setFlipX(true);
+          } else if (enemy.body.blocked.left || enemy.body.touching.left || enemy.x < enemy.startX - range) {
+            enemy.direction = 1;
+            if (enemy.setFlipX) enemy.setFlipX(false);
+          }
           enemy.setVelocityX(speed * enemy.direction);
           enemy.setVelocityY(0);
-        } else {
-          if (enemy.body.blocked.up || enemy.body.touching.up) { enemy.direction = 1; }
-          else if (enemy.body.blocked.down || enemy.body.touching.down) { enemy.direction = -1; }
-          enemy.setVelocityY(speed * enemy.direction);
+        } else if (aiMode === 'PatrolV') {
+          if (enemy.startY === undefined) enemy.startY = enemy.y;
+          if (enemy.vDirection === undefined) enemy.vDirection = 1;
+
+          if (enemy.body.blocked.down || enemy.body.touching.down || enemy.y > enemy.startY + range) {
+            enemy.vDirection = -1;
+          } else if (enemy.body.blocked.up || enemy.body.touching.up || enemy.y < enemy.startY - range) {
+            enemy.vDirection = 1;
+          }
+          enemy.setVelocityY(speed * enemy.vDirection);
           enemy.setVelocityX(0);
+        } else if (aiMode === 'FollowPlayer' && this.player && this.player.active) {
+          const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+          if (dist <= radius) {
+            const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+            this.physics.velocityFromRotation(angle, speed, enemy.body.velocity);
+            if (enemy.setFlipX) enemy.setFlipX(enemy.body.velocity.x < 0);
+          } else {
+            enemy.setVelocity(0, 0);
+          }
+        } else if (aiMode === 'Static') {
+          enemy.setVelocity(0, 0);
         }
       });
 
@@ -589,28 +647,68 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
       const rawLogic = this.player.engineLogic || {};
       const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
       
-      const normalSpeed = 220;
+      const physProps = this.player.parsedPhysics || {};
+      const normalSpeed = physProps.speed ?? 220;
       const speed = this.player.speedBoostActive ? normalSpeed * 1.5 : normalSpeed;
 
       let vx = 0;
       let vy = 0;
 
-      // Read mapped inputs or fall back to standard arrows/WASD
-      const moveLeftMapped = Object.keys(logic).find(k => logic[k] === 'MoveLeft');
-      const moveRightMapped = Object.keys(logic).find(k => logic[k] === 'MoveRight');
-      const moveUpMapped = Object.keys(logic).find(k => logic[k] === 'MoveUp');
-      const moveDownMapped = Object.keys(logic).find(k => logic[k] === 'MoveDown');
+      const hasDefinedInputs = rawLogic.inputs && Object.keys(rawLogic.inputs).length > 0;
 
-      const isLeft = (moveLeftMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveLeftMapped.toUpperCase()]).isDown) || this.keys.left.isDown || this.keys.a.isDown;
-      const isRight = (moveRightMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveRightMapped.toUpperCase()]).isDown) || this.keys.right.isDown || this.keys.d.isDown;
-      const isUp = (moveUpMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveUpMapped.toUpperCase()]).isDown) || this.keys.up.isDown || this.keys.w.isDown;
-      const isDown = (moveDownMapped && this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[moveDownMapped.toUpperCase()]).isDown) || this.keys.down.isDown || this.keys.s.isDown;
+      if (hasDefinedInputs) {
+        // Left
+        if (this.keys.left.isDown || this.keys.a.isDown) {
+          const act = logic['ArrowLeft'] || logic['KeyA'];
+          if (act === 'MoveLeft') vx = -speed;
+          else if (act === 'MoveRight') vx = speed;
+          else if (act === 'MoveUp') vy = -speed;
+          else if (act === 'MoveDown') vy = speed;
+          // If 'Fixed' or unmapped, vx remains 0
+        }
+        // Right
+        if (this.keys.right.isDown || this.keys.d.isDown) {
+          const act = logic['ArrowRight'] || logic['KeyD'];
+          if (act === 'MoveRight') vx = speed;
+          else if (act === 'MoveLeft') vx = -speed;
+          else if (act === 'MoveUp') vy = -speed;
+          else if (act === 'MoveDown') vy = speed;
+          // If 'Fixed' or unmapped, vx remains 0
+        }
+        // Up
+        if (this.keys.up.isDown || this.keys.w.isDown) {
+          const act = logic['ArrowUp'] || logic['KeyW'];
+          if (act === 'MoveUp') vy = -speed;
+          else if (act === 'MoveDown') vy = speed;
+          else if (act === 'MoveLeft') vx = -speed;
+          else if (act === 'MoveRight') vx = speed;
+          // If 'Fixed' or unmapped, vy remains 0
+        }
+        // Down
+        if (this.keys.down.isDown || this.keys.s.isDown) {
+          const act = logic['ArrowDown'] || logic['KeyS'];
+          if (act === 'MoveDown') vy = speed;
+          else if (act === 'MoveUp') vy = -speed;
+          else if (act === 'MoveLeft') vx = -speed;
+          else if (act === 'MoveRight') vx = speed;
+          // If 'Fixed' or unmapped, vy remains 0
+        }
+        // Space
+        if (this.keys.space && this.keys.space.isDown) {
+          const act = logic['Space'];
+          if (act === 'MoveUp') vy = -speed;
+          else if (act === 'MoveDown') vy = speed;
+          else if (act === 'MoveLeft') vx = -speed;
+          else if (act === 'MoveRight') vx = speed;
+        }
+      } else {
+        // Fallback default controls only if no logic inputs are defined
+        if (this.keys.left.isDown || this.keys.a.isDown) vx = -speed;
+        else if (this.keys.right.isDown || this.keys.d.isDown) vx = speed;
 
-      if (isLeft) vx = -speed;
-      else if (isRight) vx = speed;
-
-      if (isUp) vy = -speed;
-      else if (isDown) vy = speed;
+        if (this.keys.up.isDown || this.keys.w.isDown) vy = -speed;
+        else if (this.keys.down.isDown || this.keys.s.isDown) vy = speed;
+      }
 
       this.player.setVelocity(vx, vy);
 

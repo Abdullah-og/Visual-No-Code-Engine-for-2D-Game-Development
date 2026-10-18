@@ -25,7 +25,23 @@ export const CoinCollectorTemplate = {
       defaultHeight: 64,
       content: JSON.stringify({
         image_url: playerSvg,
-        physics: { gravity: true, collideWorldBounds: true }
+        physics: { gravity: true, collideWorldBounds: true },
+        logic: {
+          inputs: {
+            ArrowLeft: "MoveLeft",
+            ArrowRight: "MoveRight",
+            ArrowUp: "Jump",
+            ArrowDown: "Fixed",
+            Space: "Jump"
+          },
+          interactions: [
+            { targetType: "Coin", action: "AddScore" },
+            { targetType: "Enemy", action: "GameOver" },
+            { targetType: "Spike", action: "GameOver" },
+            { targetType: "Portal", action: "NextScene" },
+            { targetType: "Platform", action: "Bounce" }
+          ]
+        }
       })
     },
     {

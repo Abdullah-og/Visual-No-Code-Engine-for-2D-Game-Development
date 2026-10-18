@@ -452,7 +452,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             // Texture bounds
             enemy.body.setSize(Math.min(item.width * 0.8, 70), Math.min(item.height * 0.8, 70));
           }
-          else if (item.type === "Spike") {
+          else if (item.type === "Spike" || item.type === "Hazard" || item.type === "Trap") {
             const tex = this.textures.exists(item.id) ? item.id : 'fallback_spike';
             const spike = this.spikes.create(centerX, centerY, tex);
             spike.setDisplaySize(item.width, item.height);
@@ -464,6 +464,20 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             this.interactiveSprites.push(spike);
             
             spike.body.setSize(item.width * 0.8, item.height * 0.6);
+          }
+          else if (item.type === "Obstacle") {
+            // Static Obstacle: solid immovable blocker with configurable physics
+            const tex = this.textures.exists(item.id) ? item.id : 'fallback_platform';
+            const obstacle = this.physics.add.sprite(centerX, centerY, tex);
+            obstacle.setDisplaySize(item.width, item.height);
+            if (item.rotation) obstacle.setAngle(item.rotation);
+            obstacle.body.allowGravity = parsed.physics?.gravity || false;
+            obstacle.body.immovable = parsed.physics?.immovable !== false;
+            obstacle.engineLogic = parsed.logic || {};
+            obstacle.itemType = item.type;
+            obstacle.parsedPhysics = parsed.physics || {};
+            obstacle.aiConfig = parsed.ai || {};
+            this.interactiveSprites.push(obstacle);
           }
           else if (item.type === "Portal") {
             const tex = this.textures.exists(item.id) ? item.id : 'fallback_portal';
@@ -602,8 +616,11 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     { targetType: 'Coin', action: 'AddScore' },
                     { targetType: 'Enemy', action: 'GameOver' },
                     { targetType: 'Spike', action: 'GameOver' },
+                    { targetType: 'Hazard', action: 'GameOver' },
+                    { targetType: 'Trap', action: 'GameOver' },
                     { targetType: 'Portal', action: 'NextScene' },
-                    { targetType: 'Platform', action: 'Bounce' }
+                    { targetType: 'Platform', action: 'Bounce' },
+                    { targetType: 'Obstacle', action: 'Bounce' }
                 ];
                 defaultRules.forEach(defRule => {
                     const hasCustom = interactions.some(r => r.targetType === defRule.targetType);
@@ -670,8 +687,12 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     else if (rule.action === 'TakeDamage') {
                         if (this.isInvulnerable) return;
 
+                        const dmgAmount = (target && target.aiConfig && target.aiConfig.damage) 
+                            ? target.aiConfig.damage 
+                            : (rule.damage || 25);
+
                         if (this.playerHealth === undefined) this.playerHealth = 100;
-                        this.playerHealth -= 25;
+                        this.playerHealth -= dmgAmount;
                         if (this.playerHealth < 0) this.playerHealth = 0;
 
                         // Update health bar UI
@@ -681,7 +702,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                         }
 
                         if (source && source.active) {
-                            const dmgText = this.add.text(source.x, source.y - 20, '-25 HP', { 
+                            const dmgText = this.add.text(source.x, source.y - 20, `-${dmgAmount} HP`, { 
                                 fontSize: '18px', 
                                 fill: '#ef4444', 
                                 fontStyle: 'bold',
@@ -708,6 +729,13 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                                     this.isInvulnerable = false;
                                 }
                             });
+
+                            // Physical knockback away from danger
+                            if (source.body && target) {
+                                const kx = source.x < target.x ? -160 : 160;
+                                source.setVelocityX(kx);
+                                source.setVelocityY(-220);
+                            }
                         }
 
                         if (this.playerHealth <= 0) {
@@ -980,7 +1008,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             const aiMode = ai.aiMode || (sprite.itemType === 'Enemy' ? 'PatrolH' : 'None');
             if (aiMode === 'None') return;
 
-            const speed = sprite.parsedPhysics?.speed ?? 120;
+            const speed = ai.speed || sprite.parsedPhysics?.speed || 120;
             const range = ai.patrolDistance ?? 150;
             const radius = ai.detectionRadius ?? 300;
 
@@ -1011,9 +1039,20 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             else if (aiMode === 'FollowPlayer' && this.player && this.player.active) {
                 const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, this.player.x, this.player.y);
                 if (dist <= radius) {
-                    const angle = Phaser.Math.Angle.Between(sprite.x, sprite.y, this.player.x, this.player.y);
-                    this.physics.velocityFromRotation(angle, speed, sprite.body.velocity);
-                    if (sprite.setFlipX) sprite.setFlipX(sprite.body.velocity.x < 0);
+                    if (sprite.body.allowGravity) {
+                        // Ground chase logic: follow along platform and jump if stepped
+                        const dir = this.player.x > sprite.x ? 1 : -1;
+                        sprite.setVelocityX(speed * dir);
+                        if (sprite.setFlipX) sprite.setFlipX(dir < 0);
+                        if ((sprite.body.blocked.left || sprite.body.blocked.right) && (sprite.body.blocked.down || sprite.body.touching.down)) {
+                            sprite.setVelocityY(-350);
+                        }
+                    } else {
+                        // Flying / zero-gravity chase logic
+                        const angle = Phaser.Math.Angle.Between(sprite.x, sprite.y, this.player.x, this.player.y);
+                        this.physics.velocityFromRotation(angle, speed, sprite.body.velocity);
+                        if (sprite.setFlipX) sprite.setFlipX(sprite.body.velocity.x < 0);
+                    }
                 } else {
                     sprite.setVelocity(0, 0);
                 }
@@ -1041,38 +1080,55 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             
             // Check Horizontal Inputs
             let vx = 0;
-            let hasHorizontalOverride = false;
+            const hasDefinedInputs = rawLogic.inputs && Object.keys(rawLogic.inputs).length > 0;
 
-            if (this.keys.left.isDown) {
-                if (logic['ArrowLeft'] === 'MoveLeft') { vx = -speed; hasHorizontalOverride = true; }
-                else if (logic['ArrowLeft'] === 'MoveRight') { vx = speed; hasHorizontalOverride = true; }
-            } else if (this.keys.right.isDown) {
-                if (logic['ArrowRight'] === 'MoveRight') { vx = speed; hasHorizontalOverride = true; }
-                else if (logic['ArrowRight'] === 'MoveLeft') { vx = -speed; hasHorizontalOverride = true; }
-            } else if (this.keys.up.isDown) {
-                if (logic['ArrowUp'] === 'MoveLeft') { vx = -speed; hasHorizontalOverride = true; }
-                else if (logic['ArrowUp'] === 'MoveRight') { vx = speed; hasHorizontalOverride = true; }
-            } else if (this.keys.down.isDown) {
-                if (logic['ArrowDown'] === 'MoveLeft') { vx = -speed; hasHorizontalOverride = true; }
-                else if (logic['ArrowDown'] === 'MoveRight') { vx = speed; hasHorizontalOverride = true; }
-            }
-            
-            // Apply horizontal velocity only if this sprite has ANY horizontal action mapped
-            const mapsHorizontal = Object.values(logic).some(v => v === 'MoveLeft' || v === 'MoveRight');
-            if (mapsHorizontal) {
+            if (hasDefinedInputs) {
+                if (this.keys.left.isDown || (this.keys.a && this.keys.a.isDown)) {
+                    const act = logic['ArrowLeft'] || logic['KeyA'];
+                    if (act === 'MoveLeft') vx = -speed;
+                    else if (act === 'MoveRight') vx = speed;
+                    // If 'Fixed' or unmapped, vx remains 0
+                } else if (this.keys.right.isDown || (this.keys.d && this.keys.d.isDown)) {
+                    const act = logic['ArrowRight'] || logic['KeyD'];
+                    if (act === 'MoveRight') vx = speed;
+                    else if (act === 'MoveLeft') vx = -speed;
+                    // If 'Fixed' or unmapped, vx remains 0
+                } else if (this.keys.up.isDown || (this.keys.w && this.keys.w.isDown)) {
+                    const act = logic['ArrowUp'] || logic['KeyW'];
+                    if (act === 'MoveLeft') vx = -speed;
+                    else if (act === 'MoveRight') vx = speed;
+                } else if (this.keys.down.isDown || (this.keys.s && this.keys.s.isDown)) {
+                    const act = logic['ArrowDown'] || logic['KeyS'];
+                    if (act === 'MoveLeft') vx = -speed;
+                    else if (act === 'MoveRight') vx = speed;
+                }
+                
+                // Always set velocity for player or configured controllable sprite so 'Fixed' halts movement
+                sprite.setVelocityX(vx);
+                if (vx < 0) sprite.setFlipX(true);
+                else if (vx > 0) sprite.setFlipX(false);
+            } else if (sprite.itemType === 'Player') {
+                if (this.keys.left.isDown || (this.keys.a && this.keys.a.isDown)) vx = -speed;
+                else if (this.keys.right.isDown || (this.keys.d && this.keys.d.isDown)) vx = speed;
                 sprite.setVelocityX(vx);
                 if (vx < 0) sprite.setFlipX(true);
                 else if (vx > 0) sprite.setFlipX(false);
             }
 
             // Check Jump Inputs with reliable ground & double jump logic
-            let isJumpKeyDown = (
-                (this.keys.up.isDown && logic['ArrowUp'] === 'Jump') ||
-                (this.keys.down.isDown && logic['ArrowDown'] === 'Jump') ||
-                (this.keys.left.isDown && logic['ArrowLeft'] === 'Jump') ||
-                (this.keys.right.isDown && logic['ArrowRight'] === 'Jump') ||
-                (this.keys.space.isDown && (logic['Space'] === 'Jump' || logic['ArrowUp'] === 'Jump'))
-            );
+            let isJumpKeyDown = false;
+            if (hasDefinedInputs) {
+                isJumpKeyDown = (
+                    (this.keys.up.isDown && logic['ArrowUp'] === 'Jump') ||
+                    (this.keys.down.isDown && logic['ArrowDown'] === 'Jump') ||
+                    (this.keys.left.isDown && logic['ArrowLeft'] === 'Jump') ||
+                    (this.keys.right.isDown && logic['ArrowRight'] === 'Jump') ||
+                    (this.keys.space.isDown && logic['Space'] === 'Jump') ||
+                    (this.keys.w && this.keys.w.isDown && (logic['KeyW'] === 'Jump' || (!logic['KeyW'] && logic['ArrowUp'] === 'Jump')))
+                );
+            } else if (sprite.itemType === 'Player') {
+                isJumpKeyDown = this.keys.up.isDown || this.keys.space.isDown || (this.keys.w && this.keys.w.isDown);
+            }
 
             const justPressedJump = isJumpKeyDown && !sprite.wasJumpKeyDown;
             sprite.wasJumpKeyDown = isJumpKeyDown;
@@ -1158,8 +1214,10 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           
           let targetStr = 'System';
           let damage = 0;
-          if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = 30; }
-          else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = 50; }
+          if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = hazard?.aiConfig?.damage || 30; }
+          else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = hazard?.aiConfig?.damage || 50; }
+          else if (hazard?.aiConfig?.damage) { damage = hazard.aiConfig.damage; }
+          else { damage = 25; }
           
           const soundRule = this.logicRules.find(r => r.event === 'Collision' && (r.target === targetStr || r.target === 'Player') && r.action === 'PlaySound');
           if (soundRule && soundRule.value) {

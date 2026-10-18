@@ -4,7 +4,7 @@ import { DndContext, useDroppable, useDraggable, DragOverlay, PointerSensor, use
 import {
   ChevronLeft, Save, Play, MousePointer2,
   Trash2, Copy, Move, Layers, Settings, Settings2, ListPlus, X, AlertTriangle, Box, Plus,
-  User, CircleDollarSign, Square, Image as ImageIcon, Skull, Triangle, Disc, Music, Volume2
+  User, CircleDollarSign, Square, Image as ImageIcon, Skull, Triangle, Disc, Music, Volume2, Bot
 } from "lucide-react";
 
 import { CanvasItem } from "./editor/CanvasItem";
@@ -163,7 +163,9 @@ const Editor = ({ user }) => {
       const res = await fetch(`http://localhost:4000/scenes/${sceneId}/components`);
       const data = await res.json();
 
-      if (data.length === 0 && template && template.defaultComponents) {
+      // Only populate template default components for the very first scene of a brand new project
+      const isInitialScene = scenes.length <= 1 && (scenes.length === 0 || scenes[0].id === sceneId);
+      if (data.length === 0 && isInitialScene && template && template.defaultComponents) {
         // Assign temporary unique IDs for client-side keys and dnd stability
         const tempIdBase = Date.now();
         const componentsWithTempIds = template.defaultComponents.map((c, idx) => ({
@@ -249,6 +251,7 @@ const Editor = ({ user }) => {
       } catch (e) { console.error("Auto-save failed", e); }
     }
 
+    const isFirstScene = scenes.length === 0;
     const sceneName = `Scene ${scenes.length + 1}`;
     try {
       const res = await fetch(`http://localhost:4000/scenes/project/${projectId}`, {
@@ -261,7 +264,7 @@ const Editor = ({ user }) => {
         setScenes(prev => [...prev, newScene]);
         setActiveSceneId(newScene.id);
 
-        if (activeTemplate && activeTemplate.defaultComponents) {
+        if (isFirstScene && activeTemplate && activeTemplate.defaultComponents) {
           const tempIdBase = Date.now();
           const componentsWithTempIds = activeTemplate.defaultComponents.map((c, idx) => ({
             ...c,
@@ -290,13 +293,38 @@ const Editor = ({ user }) => {
               }
             }
           } catch (saveErr) {
-            console.error("Failed to auto-save default components for new scene", saveErr);
+            console.error("Failed to auto-save default components for initial scene", saveErr);
           }
         } else {
+          // Newly added scenes (Scene 2, Scene 3, etc.) start completely blank so the user can build from scratch!
           setCanvasItems([]);
+          try {
+            await fetch(`http://localhost:4000/scenes/${newScene.id}/components/save`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify([]),
+            });
+          } catch (saveErr) {
+            console.error("Failed to initialize empty scene", saveErr);
+          }
         }
       }
     } catch (err) { console.error(err); }
+  };
+
+  const handleClearCanvas = async () => {
+    setCanvasItems([]);
+    if (activeSceneId) {
+      try {
+        await fetch(`http://localhost:4000/scenes/${activeSceneId}/components/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify([]),
+        });
+      } catch (e) {
+        console.error("Failed to clear scene components", e);
+      }
+    }
   };
 
   const handleSceneSwitch = async (newSceneId) => {
@@ -363,6 +391,37 @@ const Editor = ({ user }) => {
       } else if (customAsset) {
         contentStr = JSON.stringify({ image_url: customAsset.url, physics: { gravity: false } });
         itemType = 'CustomSprite';
+      }
+
+      if (itemType === 'Player') {
+        let parsed = {};
+        try { parsed = JSON.parse(contentStr || '{}'); } catch(e) {}
+        if (!parsed.logic || !parsed.logic.inputs) {
+          const isTopDown = activeTemplate?.id === 'maze' || activeTemplate?.id === 'puzzle';
+          parsed.logic = {
+            inputs: isTopDown ? {
+              ArrowLeft: 'MoveLeft',
+              ArrowRight: 'MoveRight',
+              ArrowUp: 'MoveUp',
+              ArrowDown: 'MoveDown',
+              Space: 'Fixed'
+            } : {
+              ArrowLeft: 'MoveLeft',
+              ArrowRight: 'MoveRight',
+              ArrowUp: 'Jump',
+              ArrowDown: 'Fixed',
+              Space: 'Jump'
+            },
+            interactions: parsed.logic?.interactions || [
+              { targetType: 'Coin', action: 'AddScore' },
+              { targetType: 'Enemy', action: 'GameOver' },
+              { targetType: 'Spike', action: 'GameOver' },
+              { targetType: 'Portal', action: 'NextScene' },
+              { targetType: 'Platform', action: 'Bounce' }
+            ]
+          };
+          contentStr = JSON.stringify(parsed);
+        }
       }
 
       const pointerX = event.activatorEvent.clientX;
@@ -496,6 +555,13 @@ const Editor = ({ user }) => {
           }} className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-cyan-400 rounded-xl text-[10px] font-black uppercase transition-colors">
             <Volume2 size={14} /> Audio Engine
           </button>
+          <button 
+            onClick={() => setShowLogicPanel(true)} 
+            className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-purple-400 rounded-xl text-[10px] font-black uppercase transition-colors"
+            title="Configure NPC Behaviors, AI Rules & Logic Matrix"
+          >
+            <Bot size={14} /> AI & Logic
+          </button>
           <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[10px] font-black uppercase transition-colors">
             <Save size={14} /> Save
           </button>
@@ -621,6 +687,28 @@ const Editor = ({ user }) => {
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none mix-blend-screen"
               style={{ backgroundImage: `linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)`, backgroundSize: `${GRID_SIZE}px ${GRID_SIZE}px` }} />
 
+            {/* Top Canvas Bar: Active Scene Name & Clear Canvas */}
+            <div className="absolute top-4 left-6 right-6 flex items-center justify-between pointer-events-none z-10">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-[#080b14]/90 backdrop-blur-md border border-[#1e2538] rounded-xl text-slate-300 font-mono text-[11px] pointer-events-auto shadow-lg shadow-black/40">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span className="font-bold text-white uppercase tracking-wider">
+                  {scenes.find(s => s.id === activeSceneId)?.name || 'Active Scene'}
+                </span>
+                <span className="text-slate-500 text-[10px]">({canvasItems.length} entities)</span>
+              </div>
+
+              {canvasItems.length > 0 && (
+                <button
+                  onClick={handleClearCanvas}
+                  title="Clear All Entities in this Scene to Start Blank"
+                  className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 hover:border-red-500/40 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all pointer-events-auto flex items-center gap-1.5 shadow-lg shadow-black/40"
+                >
+                  <Trash2 size={12} />
+                  <span>Clear Canvas</span>
+                </button>
+              )}
+            </div>
+
             <div
               id="editor-canvas"
               ref={(node) => { canvasRef.current = node; setCanvasDropRef(node); }}
@@ -743,7 +831,10 @@ const Editor = ({ user }) => {
           canvasItems={canvasItems}
           setCanvasItems={setCanvasItems}
           audioAssets={audioAssets}
-          onClose={() => setShowLogicPanel(false)}
+          onClose={() => {
+            setShowLogicPanel(false);
+            handleSave();
+          }}
         />
       )}
 

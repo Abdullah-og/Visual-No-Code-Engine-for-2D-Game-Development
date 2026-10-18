@@ -20,7 +20,23 @@ export const MazeTemplate = {
       defaultHeight: 40,
       content: JSON.stringify({
         image_url: explorerSvg,
-        physics: { gravity: false, collideWorldBounds: true }
+        physics: { gravity: false, collideWorldBounds: true },
+        logic: {
+          inputs: {
+            ArrowLeft: "MoveLeft",
+            ArrowRight: "MoveRight",
+            ArrowUp: "MoveUp",
+            ArrowDown: "MoveDown",
+            Space: "Fixed"
+          },
+          interactions: [
+            { targetType: "Coin", action: "AddScore" },
+            { targetType: "Enemy", action: "GameOver" },
+            { targetType: "Spike", action: "GameOver" },
+            { targetType: "Portal", action: "NextScene" },
+            { targetType: "Platform", action: "Bounce" }
+          ]
+        }
       })
     },
     {

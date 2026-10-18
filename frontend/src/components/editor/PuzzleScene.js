@@ -865,16 +865,20 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
       let dirY = 0;
 
       if (Phaser.Input.Keyboard.JustDown(this.keys.up)) {
-        dirY = (upAction === 'MoveUp') ? -1 : 1;
+        if (upAction === 'MoveUp') dirY = -1;
+        else if (upAction === 'MoveDown') dirY = 1;
       }
       else if (Phaser.Input.Keyboard.JustDown(this.keys.down)) {
-        dirY = (downAction === 'MoveDown') ? 1 : -1;
+        if (downAction === 'MoveDown') dirY = 1;
+        else if (downAction === 'MoveUp') dirY = -1;
       }
       else if (Phaser.Input.Keyboard.JustDown(this.keys.left)) {
-        dirX = (leftAction === 'MoveLeft') ? -1 : 1;
+        if (leftAction === 'MoveLeft') dirX = -1;
+        else if (leftAction === 'MoveRight') dirX = 1;
       }
       else if (Phaser.Input.Keyboard.JustDown(this.keys.right)) {
-        dirX = (rightAction === 'MoveRight') ? 1 : -1;
+        if (rightAction === 'MoveRight') dirX = 1;
+        else if (rightAction === 'MoveLeft') dirX = -1;
       }
 
       if (dirX !== 0 || dirY !== 0) {
