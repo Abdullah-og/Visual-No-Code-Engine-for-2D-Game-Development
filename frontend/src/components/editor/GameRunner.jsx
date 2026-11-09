@@ -4,6 +4,7 @@ import { X, Play, Pause, RotateCcw, Volume2, VolumeX, ChevronDown } from 'lucide
 import { createPuzzleScene } from './PuzzleScene';
 import { createMazeScene } from './MazeScene';
 import { createRunnerScene } from './RunnerScene';
+import { groundSvg } from '../../templates/CoinCollectorTemplate';
 
 
 const getSvgBlobUrl = (dataUri) => {
@@ -18,6 +19,10 @@ const getSvgBlobUrl = (dataUri) => {
       svgText = atob(data);
     } else {
       svgText = decodeURIComponent(data);
+    }
+    
+    if (svgText.includes('<svg') && !svgText.includes('preserveAspectRatio')) {
+      svgText = svgText.replace('<svg', '<svg preserveAspectRatio="none"');
     }
     
     const blob = new Blob([svgText], { type: 'image/svg+xml' });
@@ -241,11 +246,15 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           try {
             const parsed = item.content ? (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) : {};
             if (parsed.image_url) {
-               if (parsed.image_url.startsWith('data:image/svg+xml')) {
-                  const blobUrl = getSvgBlobUrl(parsed.image_url);
+               let imgUrl = parsed.image_url;
+               if (item.type === 'Platform' && item.width >= 400 && imgUrl.includes('200 40')) {
+                  imgUrl = groundSvg;
+               }
+               if (imgUrl.startsWith('data:image/svg+xml')) {
+                  const blobUrl = getSvgBlobUrl(imgUrl);
                   this.load.svg(item.id, blobUrl, { width: item.width || 64, height: item.height || 64 });
                } else {
-                  this.load.image(item.id, parsed.image_url);
+                  this.load.image(item.id, imgUrl);
                }
             }
           } catch(e) {

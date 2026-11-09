@@ -54,43 +54,54 @@ const Login = ({ setUser }) => {
   };
 
   const handleGoogleLogin = () => {
-    const win = window.open('http://localhost:4000/auth/google', '_blank', 'width=500,height=600');
-    window.addEventListener('message', function handler(e) {
+    window.open('http://localhost:4000/auth/google', '_blank', 'width=500,height=600');
+    const handler = (e) => {
       if (e.origin !== 'http://localhost:4000') return;
-      const { user } = e.data;
+      window.removeEventListener('message', handler);
+      const { user, error } = e.data || {};
       if (user) {
         setUser(user); 
-        saveUserWithExpiry(user); // Updated: Store with expiry logic
-        navigate('/dashboard'); win.close(); window.removeEventListener('message', handler);
+        saveUserWithExpiry(user);
+        navigate('/dashboard');
+      } else if (error) {
+        alert('Google Login Error: ' + error);
       }
-    });
+    };
+    window.addEventListener('message', handler);
   };
 
   const handleDiscordLogin = () => {
-    const win = window.open('http://localhost:4000/auth/discord', '_blank', 'width=500,height=600');
-    window.addEventListener('message', function handler(e) {
+    window.open('http://localhost:4000/auth/discord', '_blank', 'width=500,height=600');
+    const handler = (e) => {
       if (e.origin !== 'http://localhost:4000') return;
-      const { user } = e.data;
+      window.removeEventListener('message', handler);
+      const { user, error } = e.data || {};
       if (user) {
         setUser(user); 
-        saveUserWithExpiry(user); // Updated: Store with expiry logic
-        navigate('/dashboard'); win.close(); window.removeEventListener('message', handler);
+        saveUserWithExpiry(user);
+        navigate('/dashboard');
+      } else if (error) {
+        alert('Discord Login Error: ' + error);
       }
-    });
+    };
+    window.addEventListener('message', handler);
   };
 
   const handleGitHubLogin = () => {
-    const win = window.open('http://localhost:4000/auth/github?prompt=login', '_blank', 'width=500,height=600');
-    window.addEventListener('message', function handler(e) {
+    window.open('http://localhost:4000/auth/github?prompt=login', '_blank', 'width=500,height=600');
+    const handler = (e) => {
       if (e.origin !== 'http://localhost:4000') return;
-      const { user, error } = e.data;
+      window.removeEventListener('message', handler);
+      const { user, error } = e.data || {};
       if (user) {
         setUser(user); 
-        saveUserWithExpiry(user); // Updated: Store with expiry logic
+        saveUserWithExpiry(user);
         navigate('/dashboard');
-      } else if (error) { alert(error); }
-      win.close(); window.removeEventListener('message', handler);
-    });
+      } else if (error) {
+        alert('GitHub Login Error: ' + error);
+      }
+    };
+    window.addEventListener('message', handler);
   };
 
   return (

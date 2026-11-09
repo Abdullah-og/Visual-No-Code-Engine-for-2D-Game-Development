@@ -157,19 +157,38 @@ router.get('/google', passport.authenticate('google', { scope: ['profile', 'emai
 
 router.get(
   '/google/callback',
-  passport.authenticate('google', { failureRedirect: 'http://localhost:5173/login' }),
+  passport.authenticate('google', { failureRedirect: '/auth/google/failure' }),
   (req, res) => {
     res.send(`
       <script>
-        window.opener.postMessage(
-          { user: ${JSON.stringify(req.user)} },
-          "*"
-        );
-        window.close();
+        if (window.opener) {
+          window.opener.postMessage(
+            { user: ${JSON.stringify(req.user)} },
+            "*"
+          );
+          setTimeout(() => window.close(), 100);
+        } else {
+          window.location.href = "http://localhost:5173/dashboard";
+        }
       </script>
     `);
   }
 );
+
+// Google failure
+router.get('/google/failure', (req, res) => {
+  res.send(`
+    <script>
+      if (window.opener) {
+        window.opener.postMessage({ error: "Google login was cancelled or failed" }, "*");
+        setTimeout(() => window.close(), 100);
+      } else {
+        alert("Google login cancelled");
+        window.location.href = "http://localhost:5173/login";
+      }
+    </script>
+  `);
+});
 
 // Discord
 router.get('/discord', passport.authenticate('discord'));
@@ -182,7 +201,7 @@ router.get(
       <script>
         if (window.opener) {
           window.opener.postMessage({ user: ${JSON.stringify(req.user)} }, "*");
-          window.close();
+          setTimeout(() => window.close(), 100);
         } else {
           window.location.href = "http://localhost:5173/dashboard";
         }
@@ -196,8 +215,8 @@ router.get('/discord/failure', (req, res) => {
   res.send(`
       <script>
       if (window.opener) {
-        window.opener.postMessage({ cancelled: true }, "*");
-        window.close();
+        window.opener.postMessage({ error: "Discord login was cancelled or failed" }, "*");
+        setTimeout(() => window.close(), 100);
       } else {
         alert("Login cancelled");
         window.location.href = "http://localhost:5173/login";
@@ -222,7 +241,7 @@ router.get(
       <script>
         if (window.opener) {
           window.opener.postMessage({ user: ${JSON.stringify(req.user)} }, "*");
-          window.close();
+          setTimeout(() => window.close(), 100);
         } else {
           window.location.href = "http://localhost:5173/dashboard";
         }
@@ -236,8 +255,8 @@ router.get('/github/failure', (req, res) => {
   res.send(`
     <script>
       if (window.opener) {
-        window.opener.postMessage({ cancelled: true }, "*");
-        window.close();
+        window.opener.postMessage({ error: "GitHub login was cancelled or failed" }, "*");
+        setTimeout(() => window.close(), 100);
       } else {
         alert("GitHub login cancelled");
         window.location.href = "http://localhost:5173/login";

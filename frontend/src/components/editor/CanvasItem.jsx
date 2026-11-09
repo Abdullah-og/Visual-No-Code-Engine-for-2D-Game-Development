@@ -1,6 +1,7 @@
 import React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { RotateCw, Square, Image as ImageIcon, User, CircleDollarSign, Type } from "lucide-react";
+import { groundSvg, platformSvg } from "../../templates/CoinCollectorTemplate";
 
 const snapToGrid = (value) => Math.round(value / 20) * 20;
 
@@ -34,11 +35,19 @@ export const CanvasItem = ({ id, type, x, y, width, height, rotation = 0, conten
   // Render visual based on type
   const renderContent = () => {
     if (imageUrl) {
+      let displayUrl = imageUrl;
+      // Upgrade wide ground platform visuals if using the 200x40 platform SVG
+      if (type === "Platform" && width >= 400 && (imageUrl === platformSvg || imageUrl.includes('200 40'))) {
+        displayUrl = groundSvg;
+      }
+
+      const isStretched = type === "Platform" || type === "Background" || type === "Obstacle";
+
       return (
         <img 
-          src={imageUrl} 
+          src={displayUrl} 
           alt={type} 
-          className="w-full h-full object-contain drop-shadow-lg pointer-events-none" 
+          className={`w-full h-full ${isStretched ? "object-fill" : "object-contain"} drop-shadow-lg pointer-events-none`} 
         />
       );
     }
