@@ -19,7 +19,29 @@ export const EndlessRunnerTemplate = {
       defaultHeight: 60,
       content: JSON.stringify({
         image_url: cyberRunnerSvg, 
-        physics: { gravity: true, collideWorldBounds: true }
+        physics: {
+          gravity: true,
+          collideWorldBounds: true,
+          cameraFollow: false,
+          immovable: false,
+          doubleJump: false,
+          speed: 300,
+          jumpForce: 650
+        },
+        logic: {
+          inputs: {
+            ArrowLeft: "MoveLeft",
+            ArrowRight: "MoveRight",
+            ArrowUp: "Jump",
+            ArrowDown: "MoveDown",
+            Space: "Jump"
+          },
+          interactions: [
+            { targetType: "Coin", action: "AddScore" },
+            { targetType: "Enemy", action: "TakeDamage" },
+            { targetType: "Spike", action: "GameOver" }
+          ]
+        }
       })
     },
     { 
@@ -93,15 +115,32 @@ export const EndlessRunnerTemplate = {
     "y": 485,
     "width": 60,
     "height": 60,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICAgIDxwYXRoIGQ9Ik0gMTAgNTAgTCAzNSA0MCBMIDQ1IDQ1IEwgMjAgNjAgWiIgZmlsbD0iIzA2YjZkNCIgb3BhY2l0eT0iMC4zIi8+CiAgICA8cGF0aCBkPSJNIDIwIDUwIEwgNDUgNDAgTCA1NSA0NSBMIDMwIDYwIFoiIGZpbGw9IiMwNmI2ZDQiIG9wYWNpdHk9IjAuNSIvPgogICAgPGNpcmNsZSBjeD0iNTUiIGN5PSIzMCIgcj0iMTQiIGZpbGw9IiMwODkxYjIiIHN0cm9rZT0iIzAwZmZmZiIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8cmVjdCB4PSI0MiIgeT0iNDQiIHdpZHRoPSIyNiIgaGVpZ2h0PSIzMCIgcng9IjYiIGZpbGw9IiMxZTI5M2IiIHN0cm9rZT0iIzAwZmZmZiIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8cmVjdCB4PSI1OCIgeT0iMjQiIHdpZHRoPSIxMiIgaGVpZ2h0PSI2IiByeD0iMiIgZmlsbD0iIzAwZmZmZiIvPgogICAgPHBhdGggZD0iTSA0NiA3NCBMIDM4IDg4IEwgMjQgODgiIHN0cm9rZT0iIzAwZmZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiLz4KICAgIDxwYXRoIGQ9Ik0gNjQgNzQgTCA3MiA4OCBMIDg2IDg0IiBzdHJva2U9IiMwMGZmZmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPC9zdmc+\",\"physics\":{\"gravity\":true,\"collideWorldBounds\":true,\"cameraFollow\":false,\"immovable\":false},\"logic\":{\"inputs\":{\"ArrowUp\":\"Jump\",\"ArrowDown\":\"Duck\",\"Space\":\"Jump\"},\"interactions\":[{\"targetType\":\"Coin\",\"action\":\"CollectCoin\"},{\"targetType\":\"Enemy\",\"action\":\"HitHazard\"},{\"targetType\":\"Spike\",\"action\":\"HitHazard\"}]}}"
-  },
-  {
-    "type": "Coin",
-    "x": 200,
-    "y": 270,
-    "width": 32,
-    "height": 32,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICAgIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjMyIiBmaWxsPSJub25lIiBzdHJva2U9IiNmYWNjMTUiIHN0cm9rZS13aWR0aD0iNiIvPgogICAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iMjIiIGZpbGw9IiNmZWYwOGEiIHN0cm9rZT0iI2VhYjMwOCIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIwLjgiLz4KICAgIDxwb2x5Z29uIHBvaW50cz0iNTAsMjggNTYsNDQgNzIsNDQgNTgsNTQgNjQsNzAgNTAsNjAgMzYsNzAgNDIsNTQgMjgsNDQgNDQsNDQiIGZpbGw9IiNmZmZmZmYiLz4KICA8L3N2Zz4=\"}"
+    "content": JSON.stringify({
+      image_url: cyberRunnerSvg,
+      physics: {
+        gravity: true,
+        collideWorldBounds: true,
+        cameraFollow: false,
+        immovable: false,
+        doubleJump: false,
+        speed: 300,
+        jumpForce: 650
+      },
+      logic: {
+        inputs: {
+          ArrowLeft: "MoveLeft",
+          ArrowRight: "MoveRight",
+          ArrowUp: "Jump",
+          ArrowDown: "MoveDown",
+          Space: "Jump"
+        },
+        interactions: [
+          { targetType: "Coin", action: "AddScore" },
+          { targetType: "Enemy", action: "TakeDamage" },
+          { targetType: "Spike", action: "GameOver" }
+        ]
+      }
+    })
   },
   {
     "type": "Coin",

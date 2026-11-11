@@ -20,8 +20,10 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
+    [localStorage, sessionStorage].forEach((storage) => {
+      storage.removeItem('user');
+      storage.removeItem('token');
+    });
     setUser(null);
     setShowDropdown(false);
     navigate('/login');

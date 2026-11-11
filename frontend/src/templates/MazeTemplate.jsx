@@ -31,7 +31,7 @@ export const MazeTemplate = {
           },
           interactions: [
             { targetType: "Coin", action: "AddScore" },
-            { targetType: "Enemy", action: "GameOver" },
+            { targetType: "Enemy", action: "TakeDamage" },
             { targetType: "Spike", action: "GameOver" },
             { targetType: "Portal", action: "NextScene" },
             { targetType: "Platform", action: "Bounce" }
@@ -80,7 +80,8 @@ export const MazeTemplate = {
       defaultHeight: 30,
       content: JSON.stringify({
         image_url: tombGhostSvg,
-        physics: { gravity: false, isSensor: true }
+        physics: { gravity: false, isSensor: true },
+        ai: { aiMode: "PatrolH", speed: 100, damage: 25, patrolDistance: 150, detectionRadius: 300 }
       })
     },
     {
@@ -1473,7 +1474,7 @@ export const MazeTemplate = {
     "y": 130,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1481,7 +1482,7 @@ export const MazeTemplate = {
     "y": 330,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1489,7 +1490,7 @@ export const MazeTemplate = {
     "y": 530,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1497,7 +1498,7 @@ export const MazeTemplate = {
     "y": 50,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1505,7 +1506,7 @@ export const MazeTemplate = {
     "y": 330,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1513,7 +1514,7 @@ export const MazeTemplate = {
     "y": 130,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1521,7 +1522,7 @@ export const MazeTemplate = {
     "y": 450,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1529,7 +1530,7 @@ export const MazeTemplate = {
     "y": 210,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1537,7 +1538,7 @@ export const MazeTemplate = {
     "y": 450,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Coin",
@@ -1545,7 +1546,7 @@ export const MazeTemplate = {
     "y": 50,
     "width": 20,
     "height": 20,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\"}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDUwIDE1IEwgODUgNDUgTCA1MCA4NSBMIDE1IDQ1IFoiIGZpbGw9IiMwNmI2ZDQiIHN0cm9rZT0iIzA4OTFiMiIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI1MCwxNSA2NSw0NSA1MCw4NSAzNSw0NSIgZmlsbD0iIzIyZDNlZSIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI0NSIgcj0iNiIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC43Ii8+Cjwvc3ZnPg==\",\"physics\":{\"isStatic\":true,\"isSensor\":true}}"
   },
   {
     "type": "Spike",
@@ -1585,7 +1586,7 @@ export const MazeTemplate = {
     "y": 205,
     "width": 30,
     "height": 30,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"X\"}}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"X\"},\"ai\":{\"aiMode\":\"PatrolH\",\"speed\":100,\"damage\":25,\"patrolDistance\":150,\"detectionRadius\":300}}"
   },
   {
     "type": "Enemy",
@@ -1593,7 +1594,7 @@ export const MazeTemplate = {
     "y": 365,
     "width": 30,
     "height": 30,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"Y\"}}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"Y\"},\"ai\":{\"aiMode\":\"PatrolV\",\"speed\":100,\"damage\":25,\"patrolDistance\":150,\"detectionRadius\":300}}"
   },
   {
     "type": "Enemy",
@@ -1601,7 +1602,7 @@ export const MazeTemplate = {
     "y": 285,
     "width": 30,
     "height": 30,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"X\"}}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"X\"},\"ai\":{\"aiMode\":\"PatrolH\",\"speed\":100,\"damage\":25,\"patrolDistance\":150,\"detectionRadius\":300}}"
   },
   {
     "type": "Enemy",
@@ -1609,7 +1610,7 @@ export const MazeTemplate = {
     "y": 125,
     "width": 30,
     "height": 30,
-    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"Y\"}}"
+    "content": "{\"image_url\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8cGF0aCBkPSJNIDIwIDUwIEMgMjAgMjUsIDgwIDI1LCA4MCA1MCBMIDgwIDg1IEwgNjggNzUgTCA1NiA4NSBMIDQ0IDc1IEwgMzIgODUgTCAyMCA3NSBaIiBmaWxsPSIjYzA4NGZjIiBvcGFjaXR5PSIwLjc1IiBzdHJva2U9IiNhODU1ZjciIHN0cm9rZS13aWR0aD0iMyIvPgogIDxjaXJjbGUgY3g9IjQwIiBjeT0iNDUiIHI9IjUiIGZpbGw9IiNlZjQ0NDQiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjQ1IiByPSI1IiBmaWxsPSIjZWY0NDQ0Ii8+CiAgPHBhdGggZD0iTSAzNSAzOCBMIDQ1IDQwIE0gNjUgMzggTCA1NSA0MCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=\",\"physics\":{\"patrolAxis\":\"Y\"},\"ai\":{\"aiMode\":\"PatrolV\",\"speed\":100,\"damage\":25,\"patrolDistance\":150,\"detectionRadius\":300}}"
   },
   {
     "type": "Portal",

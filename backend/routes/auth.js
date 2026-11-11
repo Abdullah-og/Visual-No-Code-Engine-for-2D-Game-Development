@@ -152,6 +152,16 @@ passport.use(new GitHubStrategy({
 // ROUTES
 // --------------------
 
+function serializeOAuthUser(dbUser, provider) {
+  if (!dbUser) return null;
+  const { password, ...userData } = dbUser;
+  return {
+    ...userData,
+    provider,
+    hasPassword: Boolean(password),
+  };
+}
+
 // Google
 router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
 
@@ -163,7 +173,7 @@ router.get(
       <script>
         if (window.opener) {
           window.opener.postMessage(
-            { user: ${JSON.stringify(req.user)} },
+            { user: ${JSON.stringify(serializeOAuthUser(req.user, 'google'))} },
             "*"
           );
           setTimeout(() => window.close(), 100);
@@ -200,7 +210,7 @@ router.get(
     res.send(`
       <script>
         if (window.opener) {
-          window.opener.postMessage({ user: ${JSON.stringify(req.user)} }, "*");
+          window.opener.postMessage({ user: ${JSON.stringify(serializeOAuthUser(req.user, 'discord'))} }, "*");
           setTimeout(() => window.close(), 100);
         } else {
           window.location.href = "http://localhost:5173/dashboard";
@@ -240,7 +250,7 @@ router.get(
     res.send(`
       <script>
         if (window.opener) {
-          window.opener.postMessage({ user: ${JSON.stringify(req.user)} }, "*");
+          window.opener.postMessage({ user: ${JSON.stringify(serializeOAuthUser(req.user, 'github'))} }, "*");
           setTimeout(() => window.close(), 100);
         } else {
           window.location.href = "http://localhost:5173/dashboard";

@@ -38,7 +38,7 @@ export const CoinCollectorTemplate = {
           },
           interactions: [
             { targetType: "Coin", action: "AddScore" },
-            { targetType: "Enemy", action: "GameOver" },
+            { targetType: "Enemy", action: "TakeDamage" },
             { targetType: "Spike", action: "GameOver" },
             { targetType: "Portal", action: "NextScene" },
             { targetType: "Platform", action: "Bounce" }
@@ -166,11 +166,11 @@ export const CoinCollectorTemplate = {
             ArrowRight: "MoveRight",
             ArrowUp: "Jump",
             ArrowDown: "Fixed",
-            Space: "Fixed"
+            Space: "Jump"
           },
           interactions: [
             { targetType: "Coin", action: "AddScore" },
-            { targetType: "Enemy", action: "GameOver" },
+            { targetType: "Enemy", action: "TakeDamage" },
             { targetType: "Spike", action: "GameOver" },
             { targetType: "Portal", action: "NextScene" },
             { targetType: "Platform", action: "Bounce" }

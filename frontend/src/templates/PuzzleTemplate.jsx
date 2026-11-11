@@ -73,7 +73,19 @@ export const PuzzleTemplate = {
       defaultHeight: 80,
       content: JSON.stringify({
         image_url: puzzlePlayerSvg,
-        physics: { gravity: false, isStatic: false }
+        physics: { gravity: false, isStatic: false },
+        logic: {
+          inputs: {
+            ArrowLeft: "MoveLeft",
+            ArrowRight: "MoveRight",
+            ArrowUp: "MoveUp",
+            ArrowDown: "MoveDown",
+            Space: "Fixed"
+          },
+          interactions: [
+            { targetType: "PuzzleGoal", action: "NextScene" }
+          ]
+        }
       })
     },
     {

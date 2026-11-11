@@ -136,7 +136,7 @@ const AssetLibrary = ({ user }) => {
       return;
     }
 
-    if (!confirm(`Unlock ${asset.name} for ${asset.price} Coins?`)) return;
+
 
     setIsPurchasing(true);
     try {
@@ -177,7 +177,7 @@ const AssetLibrary = ({ user }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to purge this asset?')) return;
+
     try {
       const res = await fetch(`http://localhost:4000/assets/${id}`, { method: 'DELETE' });
       if (res.ok) {

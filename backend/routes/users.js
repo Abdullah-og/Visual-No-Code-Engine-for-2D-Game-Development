@@ -165,7 +165,7 @@ router.post('/delete', async (req, res) => {
 
       // CASE 1: User HAS a hashed password (Local Account)
       if (user.password) {
-        if (!password || password.trim() === '') {
+        if (typeof password !== 'string' || password.trim() === '') {
           return res.status(400).json({ error: 'Password required for deletion' });
         }
 
@@ -176,8 +176,8 @@ router.post('/delete', async (req, res) => {
       } 
       // CASE 2: User does NOT have a password (OAuth Account)
       else {
-        // We MUST check if they typed the specific word "delete"
-        if (password !== 'delete') {
+        // Accept 'delete' regardless of letter case (with surrounding whitespace trimmed)
+        if (typeof password !== 'string' || password.trim().toLowerCase() !== 'delete') {
           return res.status(400).json({ error: "You must type 'delete' to confirm account termination" });
         }
       }
@@ -214,9 +214,16 @@ router.post('/login', (req, res) => {
       const match = await bcrypt.compare(password, user.password);
       if (!match) return res.status(401).json({ error: 'Invalid credentials' });
 
-      // Return user info (excluding password)
-      const { password: _, ...userData } = user;
-      res.json({ message: 'Login successful', user: userData });
+      // Return user info (excluding password hash, preserving whether password exists)
+      const { password: userPassword, ...userData } = user;
+      res.json({
+        message: 'Login successful',
+        user: {
+          ...userData,
+          hasPassword: Boolean(userPassword),
+          provider: userData.provider || 'local',
+        },
+      });
     });
   } catch (err) {
     console.error('Login Error:', err);
@@ -394,11 +401,19 @@ router.post('/spend-coins', (req, res) => {
 // -------------------- GET USER PROFILE --------------------
 router.get('/:id', (req, res) => {
   const userId = req.params.id;
-  db.query('SELECT id, fullName, email, avatar, total_coins, created_at FROM users WHERE id = ?', [userId], (err, results) => {
-    if (err) return res.status(500).json({ error: 'Database error' });
-    if (results.length === 0) return res.status(404).json({ error: 'User not found' });
-    res.json(results[0]);
-  });
+  db.query(
+    "SELECT id, fullName, email, avatar, total_coins, created_at, (password IS NOT NULL AND password != '') AS hasPassword FROM users WHERE id = ?",
+    [userId],
+    (err, results) => {
+      if (err) return res.status(500).json({ error: 'Database error' });
+      if (results.length === 0) return res.status(404).json({ error: 'User not found' });
+      const userProfile = results[0];
+      res.json({
+        ...userProfile,
+        hasPassword: Boolean(userProfile.hasPassword),
+      });
+    }
+  );
 });
 
 module.exports = router;

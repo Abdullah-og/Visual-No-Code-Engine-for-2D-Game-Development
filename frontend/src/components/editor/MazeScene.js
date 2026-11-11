@@ -1,5 +1,15 @@
 import * as Phaser from 'phaser';
 
+// Bulletproof Arcade Physics StaticBody polyfill for processX and processY
+if (Phaser.Physics && Phaser.Physics.Arcade && Phaser.Physics.Arcade.StaticBody) {
+  if (!Phaser.Physics.Arcade.StaticBody.prototype.processX) {
+    Phaser.Physics.Arcade.StaticBody.prototype.processX = function() {};
+  }
+  if (!Phaser.Physics.Arcade.StaticBody.prototype.processY) {
+    Phaser.Physics.Arcade.StaticBody.prototype.processY = function() {};
+  }
+}
+
 const getSvgBlobUrl = (dataUri) => {
   try {
     const parts = dataUri.split(',');
@@ -225,6 +235,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         else if (item.type === "Obstacle") {
           const obstacle = this.platforms.create(centerX, centerY, item.id);
           obstacle.setDisplaySize(item.width, item.height);
+          if (item.rotation) obstacle.setAngle(item.rotation);
           obstacle.refreshBody();
           obstacle.engineLogic = parsed.logic || {};
           obstacle.itemType = item.type;
@@ -235,6 +246,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         else if (item.type === "Portal") {
           const portal = this.portals.create(centerX, centerY, item.id);
           portal.setDisplaySize(item.width, item.height);
+          if (item.rotation) portal.setAngle(item.rotation);
           portal.refreshBody();
           portal.engineLogic = parsed.logic || {};
           portal.itemType = item.type;
@@ -246,6 +258,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           this.player.setDisplaySize(item.width, item.height);
           this.player.body.setCollideWorldBounds(true);
           this.player.body.setSize(item.width * 0.7, item.height * 0.7);
+          this.player.body.immovable = false;
           this.player.engineLogic = parsed.logic || {};
           this.player.itemType = item.type;
           this.player.parsedPhysics = parsed.physics || {};
@@ -258,13 +271,124 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         this.player = this.physics.add.sprite(100, 100, null);
         this.player.setDisplaySize(50, 50);
         this.player.body.setCollideWorldBounds(true);
+        this.player.body.immovable = false;
         this.player.itemType = "Player";
         this.player.engineLogic = {};
         this.interactiveSprites.push(this.player);
       }
 
-      // Collide enemies with platforms to trigger patrol turnaround
+      // Configure body physics properties (isSensor, immovable, gravity, bounce)
+      this.interactiveSprites.forEach(sprite => {
+        if (!sprite || !sprite.body) return;
+        const p = sprite.parsedPhysics || {};
+        const defaultIsSensor = (sprite.itemType === 'Coin' || sprite.itemType === 'Portal');
+        const isSensor = (p.isSensor !== undefined) ? (p.isSensor === true) : defaultIsSensor;
+        sprite.isSensor = isSensor;
+
+        // Dynamic body check in Phaser Arcade Physics (dynamic bodies have velocity)
+        const isDynamic = Boolean(sprite.body.velocity);
+
+        if (isDynamic) {
+          sprite.body.isSensor = isSensor;
+          if (sprite.itemType === 'Player') {
+            sprite.body.immovable = false;
+          } else if (sprite.itemType === 'Platform' || sprite.itemType === 'Obstacle') {
+            sprite.body.immovable = true;
+          } else {
+            sprite.body.immovable = (p.immovable !== undefined) ? Boolean(p.immovable) : false;
+          }
+          if (p.gravity !== undefined) sprite.body.allowGravity = p.gravity;
+          if (p.bounce !== undefined) {
+            if (typeof sprite.setBounce === 'function') {
+              try { sprite.setBounce(p.bounce); } catch(e) {}
+            } else if (sprite.body.bounce) {
+              sprite.body.bounce.set(p.bounce);
+            }
+          }
+          if (p.collideWorldBounds !== undefined) {
+            if (typeof sprite.body.setCollideWorldBounds === 'function') {
+              sprite.body.setCollideWorldBounds(p.collideWorldBounds);
+            } else {
+              sprite.body.collideWorldBounds = !!p.collideWorldBounds;
+            }
+          }
+        } else {
+          // Static body (Platform, Wall, Portal)
+          if (sprite.body && sprite.body.checkCollision) {
+            sprite.body.checkCollision.none = isSensor;
+          }
+        }
+      });
+
+      // Collide enemies and player with static platforms
       this.physics.add.collider(this.enemies, this.platforms);
+      if (this.player) {
+        this.physics.add.collider(this.player, this.platforms);
+      }
+
+      // Helper for hazard damage calculation and death
+      this.executeHazardDamage = (hitTarget, hazardSprite) => {
+        if (this.isInvulnerable || this.isGameOver) return;
+
+        const configuredDamage = hazardSprite?.aiConfig?.damage !== undefined
+          ? Number(hazardSprite.aiConfig.damage)
+          : (hazardSprite?.parsedPhysics?.damage !== undefined
+              ? Number(hazardSprite.parsedPhysics.damage)
+              : 25);
+        const dmgAmount = isNaN(configuredDamage) ? 25 : configuredDamage;
+
+        this.playerHealth -= dmgAmount;
+        if (this.playerHealth < 0) this.playerHealth = 0;
+        if (this.healthBarFill) this.healthBarFill.width = 200 * (this.playerHealth / 100);
+
+        if (hitTarget && hitTarget.active) {
+          const dmgText = this.add.text(hitTarget.x, hitTarget.y - 20, `-${dmgAmount} HP`, { 
+            fontSize: '18px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
+          });
+          this.tweens.add({
+            targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy()
+          });
+
+          this.isInvulnerable = true;
+          this.tweens.add({
+            targets: hitTarget,
+            alpha: 0.3,
+            yoyo: true,
+            repeat: 5,
+            duration: 100,
+            onComplete: () => {
+              if (hitTarget && hitTarget.active) hitTarget.setAlpha(1);
+              this.isInvulnerable = false;
+            }
+          });
+
+          // Top-down knockback away from hazard
+          if (hitTarget.body && hazardSprite) {
+            const angle = Phaser.Math.Angle.Between(hazardSprite.x, hazardSprite.y, hitTarget.x, hitTarget.y);
+            this.physics.velocityFromRotation(angle, 200, hitTarget.body.velocity);
+          }
+        }
+
+        if (this.playerHealth <= 0) {
+          this.isGameOver = true;
+          if (this.player && this.player.active && this.player.body) this.player.setVelocity(0, 0);
+          this.physics.pause();
+
+          this.add.text(400, 300, 'DEFEAT', {
+            fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+          }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+          this.time.delayedCall(1500, () => {
+            if (this.scene && this.sys) {
+              this.scene.restart({
+                currentSceneIndex: this.currentSceneIndex,
+                globalCoins: this.globalCoins,
+                playerHealth: 100
+              });
+            }
+          });
+        }
+      };
 
       // Physics colliders and overlaps
       this.interactiveSprites.forEach(spriteA => {
@@ -275,7 +399,7 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         if (spriteA.itemType === 'Player') {
           const defaultRules = [
             { targetType: 'Coin', action: 'AddScore' },
-            { targetType: 'Enemy', action: 'GameOver' },
+            { targetType: 'Enemy', action: 'TakeDamage' },
             { targetType: 'Spike', action: 'GameOver' },
             { targetType: 'Portal', action: 'NextScene' },
             { targetType: 'Platform', action: 'Bounce' }
@@ -293,6 +417,8 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           if (targets.length === 0) return;
 
           const executeAction = (source, target) => {
+            if (!source || !source.active || !target || !target.active) return;
+
             const audioKey = rule.audio || rule.value;
             if (audioKey) {
               try { this.sound.play(audioKey); } catch(e) {}
@@ -315,62 +441,81 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
               }
               target.destroy();
             }
-            else if (rule.action === 'TakeDamage') {
-              if (this.isInvulnerable) return;
+            if (rule.action === 'GameOver') {
+              this.isGameOver = true;
+              this.playerHealth = 0;
+              if (this.healthBarFill) this.healthBarFill.width = 0;
+              if (this.player && this.player.active && this.player.body) this.player.setVelocity(0, 0);
+              this.physics.pause();
 
-              const dmgAmount = (target && target.aiConfig && target.aiConfig.damage) 
-                ? target.aiConfig.damage 
-                : (rule.damage || 25);
+              if (this.playParticle && this.player) this.playParticle(this.player.x, this.player.y, 'red');
 
-              this.playerHealth -= dmgAmount;
-              if (this.playerHealth < 0) this.playerHealth = 0;
-              if (this.healthBarFill) this.healthBarFill.width = 200 * (this.playerHealth / 100);
+              this.add.text(400, 300, 'DEFEAT', {
+                fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+              }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
 
-              if (source && source.active) {
-                const dmgText = this.add.text(source.x, source.y - 20, `-${dmgAmount} HP`, { 
-                  fontSize: '18px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4
-                });
-                this.tweens.add({
-                  targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy()
-                });
-
-                this.isInvulnerable = true;
-                this.tweens.add({
-                  targets: source,
-                  alpha: 0.3,
-                  yoyo: true,
-                  repeat: 5,
-                  duration: 100,
-                  onComplete: () => {
-                    if (source && source.active) source.setAlpha(1);
-                    this.isInvulnerable = false;
-                  }
-                });
-
-                // Top-down knockback away from hazard
-                if (source.body && target) {
-                  const angle = Phaser.Math.Angle.Between(target.x, target.y, source.x, source.y);
-                  this.physics.velocityFromRotation(angle, 200, source.body.velocity);
+              this.time.delayedCall(1500, () => {
+                if (this.scene && this.sys) {
+                  this.scene.restart({
+                    currentSceneIndex: this.currentSceneIndex,
+                    globalCoins: this.globalCoins,
+                    playerHealth: 100
+                  });
                 }
-              }
-
-              if (this.playerHealth <= 0) {
-                this.hitHazard(source, target);
-              }
+              });
+              return;
             }
-            else if (rule.action === 'GameOver' || rule.action === 'HitHazard') {
-              this.hitHazard(source, target);
+            else if (rule.action === 'TakeDamage' || rule.action === 'HitHazard' || (target && (target.itemType === 'Enemy' || target.itemType === 'Spike')) || (source && (source.itemType === 'Enemy' || source.itemType === 'Spike'))) {
+              const hazardSprite = (target && (target.itemType === 'Enemy' || target.itemType === 'Spike')) ? target : source;
+              const hitTarget = (source === this.player) ? source : (target === this.player) ? target : source;
+              this.executeHazardDamage(hitTarget, hazardSprite);
             }
             else if (rule.action === 'NextScene') {
               this.reachPortal(source, target);
             }
             else if (rule.action === 'DestroyTarget') {
               if (this.playParticle) this.playParticle(target.x, target.y, 'white');
+              const isPlayer = (target === this.player);
               target.destroy();
+              if (isPlayer) {
+                this.isGameOver = true;
+                this.physics.pause();
+                this.add.text(400, 300, 'DEFEAT', {
+                  fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+                this.time.delayedCall(1500, () => {
+                  if (this.scene && this.sys) {
+                    this.scene.restart({
+                      currentSceneIndex: this.currentSceneIndex,
+                      globalCoins: this.globalCoins,
+                      playerHealth: 100
+                    });
+                  }
+                });
+              }
             }
             else if (rule.action === 'DestroySelf') {
               if (this.playParticle) this.playParticle(source.x, source.y, 'white');
+              const isPlayer = (source === this.player);
               source.destroy();
+              if (isPlayer) {
+                this.isGameOver = true;
+                this.physics.pause();
+                this.add.text(400, 300, 'DEFEAT', {
+                  fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+                this.time.delayedCall(1500, () => {
+                  if (this.scene && this.sys) {
+                    this.scene.restart({
+                      currentSceneIndex: this.currentSceneIndex,
+                      globalCoins: this.globalCoins,
+                      playerHealth: 100
+                    });
+                  }
+                });
+              }
             }
             else if (rule.action === 'Grow') {
               source.setScale(source.scaleX * 1.5, source.scaleY * 1.5);
@@ -387,8 +532,26 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
             }
             else if (rule.action === 'Explode') {
               if (this.playParticle) this.playParticle(target.x, target.y, 'red');
+              const isPlayer = (source === this.player);
               source.destroy();
               target.destroy();
+              if (isPlayer) {
+                this.isGameOver = true;
+                this.physics.pause();
+                this.add.text(400, 300, 'DEFEAT', {
+                  fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+                }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+                this.time.delayedCall(1500, () => {
+                  if (this.scene && this.sys) {
+                    this.scene.restart({
+                      currentSceneIndex: this.currentSceneIndex,
+                      globalCoins: this.globalCoins,
+                      playerHealth: 100
+                    });
+                  }
+                });
+              }
             }
             else if (rule.action === 'SparkleCollect') {
               if (this.playParticle) this.playParticle(target.x, target.y, 'gold');
@@ -399,12 +562,38 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           };
 
           if (rule.action === 'Bounce') {
-            this.physics.add.collider(spriteA, targets);
+            if (rule.targetType === 'Platform' || rule.targetType === 'Obstacle') {
+              if (spriteA !== this.player) {
+                this.physics.add.collider(spriteA, this.platforms);
+              }
+            } else {
+              this.physics.add.collider(spriteA, targets);
+            }
           } else {
-            this.physics.add.overlap(spriteA, targets, executeAction, null, this);
+            this.physics.add.overlap(spriteA, targets, (source, target) => {
+              executeAction(source, target);
+            }, null, this);
           }
         });
       });
+
+      // Fallback hazard damage for player with enemies and spikes if no explicit player rule exists
+      if (this.player) {
+        const playerInteractions = (this.player.engineLogic && this.player.engineLogic.interactions) || [];
+        const hasEnemyRule = playerInteractions.some(r => r.targetType === 'Enemy' || r.targetType === 'Any');
+        const hasSpikeRule = playerInteractions.some(r => r.targetType === 'Spike' || r.targetType === 'Any');
+
+        if (!hasEnemyRule && this.enemies) {
+          this.physics.add.overlap(this.player, this.enemies, (p, enemy) => {
+            this.executeHazardDamage(p, enemy);
+          }, null, this);
+        }
+        if (!hasSpikeRule && this.spikes) {
+          this.physics.add.overlap(this.player, this.spikes, (p, spike) => {
+            this.executeHazardDamage(p, spike);
+          }, null, this);
+        }
+      }
 
       // Camera settings
       this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
@@ -482,9 +671,9 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
 
       let targetStr = 'System';
       let damage = 0;
-      if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = hazard?.aiConfig?.damage || 35; }
-      else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = hazard?.aiConfig?.damage || 50; }
-      else if (hazard?.aiConfig?.damage) { damage = hazard.aiConfig.damage; }
+      if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = (hazard?.aiConfig?.damage !== undefined) ? hazard.aiConfig.damage : 35; }
+      else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = (hazard?.aiConfig?.damage !== undefined) ? hazard.aiConfig.damage : 25; }
+      else if (hazard?.aiConfig?.damage !== undefined) { damage = hazard.aiConfig.damage; }
       else { damage = 25; }
 
       const soundRule = this.logicRules.find(r => r.event === 'Collision' && (r.target === targetStr || r.target === 'Player') && r.action === 'PlaySound');
@@ -494,16 +683,18 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
 
       this.playerHealth -= damage;
       if (this.playerHealth < 0) this.playerHealth = 0;
-      this.healthBarFill.width = 200 * (this.playerHealth / 100);
+      if (this.healthBarFill) this.healthBarFill.width = 200 * (this.playerHealth / 100);
 
-      const dmgText = this.add.text(player.x, player.y - 30, `-${damage}`, {
-        fontSize: '22px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000', strokeThickness: 4
-      }).setOrigin(0.5);
-      this.tweens.add({ targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy() });
+      if (player && player.active) {
+        const dmgText = this.add.text(player.x, player.y - 30, `-${damage}`, {
+          fontSize: '22px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000', strokeThickness: 4
+        }).setOrigin(0.5);
+        this.tweens.add({ targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy() });
+      }
 
       if (this.playerHealth <= 0) {
         this.isGameOver = true;
-        this.player.setVelocity(0, 0);
+        if (this.player && this.player.active && this.player.body) this.player.setVelocity(0, 0);
         this.physics.pause();
 
         const textMsg = this.timeRemaining === 0 ? 'TIME EXPIRED' : 'DEFEAT';
@@ -522,28 +713,31 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         });
       } else {
         this.isInvulnerable = true;
-        this.tweens.add({
-          targets: player,
-          alpha: 0.3,
-          yoyo: true,
-          repeat: 4,
-          duration: 150,
-          onComplete: () => {
-            this.isInvulnerable = false;
-            player.alpha = 1;
-          }
-        });
+        if (player && player.active) {
+          this.tweens.add({
+            targets: player,
+            alpha: 0.3,
+            yoyo: true,
+            repeat: 4,
+            duration: 150,
+            onComplete: () => {
+              this.isInvulnerable = false;
+              if (player && player.active) player.alpha = 1;
+            }
+          });
 
-        // Knockback (reflect movement direction)
-        const kbForce = 200;
-        player.setVelocity(-player.body.velocity.x * 1.5, -player.body.velocity.y * 1.5);
+          // Knockback (reflect movement direction)
+          if (player.body) {
+            player.setVelocity(-player.body.velocity.x * 1.5, -player.body.velocity.y * 1.5);
+          }
+        }
       }
     }
 
     reachPortal(player, portal) {
       if (this.isGameOver) return;
       this.isGameOver = true;
-      this.player.setVelocity(0, 0);
+      if (this.player && this.player.active && this.player.body) this.player.setVelocity(0, 0);
       this.physics.pause();
 
       const soundRule = this.logicRules.find(r => r.event === 'Collision' && r.target === 'Portal' && r.action === 'PlaySound');
@@ -588,20 +782,22 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
     }
 
     update(time, delta) {
-      if (!this.player || this.isGameOver) return;
+      if (!this.player || !this.player.active || !this.player.body || this.isGameOver) return;
 
       // ── Handle Enemy Patrols & Dynamic AI ──
       this.enemies.getChildren().forEach(enemy => {
+        if (!enemy || !enemy.active || !enemy.body) return;
+
         const rawEnemyLogic = enemy.engineLogic || {};
         const enemyLogic = { ...rawEnemyLogic, ...(rawEnemyLogic.inputs || {}) };
         const hasInputOverride = Object.keys(enemyLogic).some(k => k !== 'inputs' && k !== 'interactions' && enemyLogic[k] !== 'Fixed');
         if (hasInputOverride) return;
 
         const ai = enemy.aiConfig || {};
-        const aiMode = ai.aiMode || (enemy.itemType === 'Enemy' ? 'PatrolH' : 'None');
+        const aiMode = ai.aiMode || (enemy.patrolAxis === 'Y' ? 'PatrolV' : (enemy.itemType === 'Enemy' ? 'PatrolH' : 'None'));
         if (aiMode === 'None') return;
 
-        const speed = ai.speed || enemy.parsedPhysics?.speed || 100;
+        const speed = ai.speed !== undefined ? ai.speed : (enemy.parsedPhysics?.speed || 100);
         const range = ai.patrolDistance ?? 150;
         const radius = ai.detectionRadius ?? 300;
 
@@ -609,10 +805,10 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           if (enemy.startX === undefined) enemy.startX = enemy.x;
           if (enemy.direction === undefined) enemy.direction = 1;
 
-          if (enemy.body.blocked.right || enemy.body.touching.right || enemy.x > enemy.startX + range) {
+          if (enemy.body.blocked.right || enemy.body.touching.right || enemy.x >= enemy.startX + range) {
             enemy.direction = -1;
             if (enemy.setFlipX) enemy.setFlipX(true);
-          } else if (enemy.body.blocked.left || enemy.body.touching.left || enemy.x < enemy.startX - range) {
+          } else if (enemy.body.blocked.left || enemy.body.touching.left || enemy.x <= enemy.startX - range) {
             enemy.direction = 1;
             if (enemy.setFlipX) enemy.setFlipX(false);
           }
@@ -622,19 +818,23 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           if (enemy.startY === undefined) enemy.startY = enemy.y;
           if (enemy.vDirection === undefined) enemy.vDirection = 1;
 
-          if (enemy.body.blocked.down || enemy.body.touching.down || enemy.y > enemy.startY + range) {
+          if (enemy.body.blocked.down || enemy.body.touching.down || enemy.y >= enemy.startY + range) {
             enemy.vDirection = -1;
-          } else if (enemy.body.blocked.up || enemy.body.touching.up || enemy.y < enemy.startY - range) {
+          } else if (enemy.body.blocked.up || enemy.body.touching.up || enemy.y <= enemy.startY - range) {
             enemy.vDirection = 1;
           }
           enemy.setVelocityY(speed * enemy.vDirection);
           enemy.setVelocityX(0);
-        } else if (aiMode === 'FollowPlayer' && this.player && this.player.active) {
-          const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
-          if (dist <= radius) {
-            const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
-            this.physics.velocityFromRotation(angle, speed, enemy.body.velocity);
-            if (enemy.setFlipX) enemy.setFlipX(enemy.body.velocity.x < 0);
+        } else if (aiMode === 'FollowPlayer') {
+          if (this.player && this.player.active && this.player.body) {
+            const dist = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+            if (dist <= radius) {
+              const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+              this.physics.velocityFromRotation(angle, speed, enemy.body.velocity);
+              if (enemy.setFlipX) enemy.setFlipX(enemy.body.velocity.x < 0);
+            } else {
+              enemy.setVelocity(0, 0);
+            }
           } else {
             enemy.setVelocity(0, 0);
           }
@@ -644,6 +844,8 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
       });
 
       // ── Handle Top-Down Player 4-Way/8-Way Controls ──
+      if (!this.player || !this.player.active || !this.player.body || this.isGameOver) return;
+
       const rawLogic = this.player.engineLogic || {};
       const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
       
@@ -710,26 +912,28 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         else if (this.keys.down.isDown || this.keys.s.isDown) vy = speed;
       }
 
-      this.player.setVelocity(vx, vy);
+      if (this.player && this.player.active && this.player.body) {
+        this.player.setVelocity(vx, vy);
 
-      // ── Player Sprite Rotation ──
-      // Default SVG direction faces UP (0 degrees angle).
-      // Map movement vectors to angles:
-      if (vx !== 0 || vy !== 0) {
-        let angle = 0;
-        if (vy < 0) {
-          if (vx < 0) angle = 315;      // Up-Left
-          else if (vx > 0) angle = 45;   // Up-Right
-          else angle = 0;                // Up
-        } else if (vy > 0) {
-          if (vx < 0) angle = 225;      // Down-Left
-          else if (vx > 0) angle = 135;   // Down-Right
-          else angle = 180;              // Down
-        } else {
-          if (vx < 0) angle = 270;      // Left
-          else if (vx > 0) angle = 90;   // Right
+        // ── Player Sprite Rotation ──
+        // Default SVG direction faces UP (0 degrees angle).
+        // Map movement vectors to angles:
+        if (vx !== 0 || vy !== 0) {
+          let angle = 0;
+          if (vy < 0) {
+            if (vx < 0) angle = 315;      // Up-Left
+            else if (vx > 0) angle = 45;   // Up-Right
+            else angle = 0;                // Up
+          } else if (vy > 0) {
+            if (vx < 0) angle = 225;      // Down-Left
+            else if (vx > 0) angle = 135;   // Down-Right
+            else angle = 180;              // Down
+          } else {
+            if (vx < 0) angle = 270;      // Left
+            else if (vx > 0) angle = 90;   // Right
+          }
+          this.player.setAngle(angle);
         }
-        this.player.setAngle(angle);
       }
     }
   };

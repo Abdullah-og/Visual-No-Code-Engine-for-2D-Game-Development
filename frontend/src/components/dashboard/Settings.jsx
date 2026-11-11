@@ -24,7 +24,10 @@ const Settings = ({ user, setUser }) => {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
-  const isOAuthUser = user?.provider && user.provider !== 'local';
+  const isOAuthUser =
+    user?.hasPassword === false ||
+    user?.password === null ||
+    Boolean(user?.provider && user.provider !== 'local' && user?.hasPassword !== true);
 
   // --- Password Strength Helper (Matching your Register logic) ---
   const getPasswordStrength = () => {
@@ -126,7 +129,13 @@ const Settings = ({ user, setUser }) => {
       }
 
       // SUCCESS LOGIC
-      const updatedUser = { ...user, fullName: fullName.trim(), email: email.trim().toLowerCase() };
+      const hasSetPassword = Boolean(newPassword && newPassword.trim() !== "");
+      const updatedUser = {
+        ...user,
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        ...(hasSetPassword ? { hasPassword: true, password: undefined } : {}),
+      };
       setUser(updatedUser);
       localStorage.setItem("user", JSON.stringify(updatedUser));
       
@@ -158,35 +167,38 @@ const Settings = ({ user, setUser }) => {
     setMessage(null);
     setError(null);
 
+    const userId = user?.id || user?.user?.id;
+    if (!userId) {
+      setError("USER SESSION INVALID: Please log in again before deleting your account.");
+      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     // 2. FORCE VALIDATION (Strict Mode)
+    const trimmedPassword = password.trim();
     if (isOAuthUser) {
-      // We trim it to handle accidental leading/trailing spaces, 
-      // but require the exact word "delete"
-      if (password.trim() !== "DELETE") {
+      if (trimmedPassword.toLowerCase() !== "delete") {
         setError("AUTHENTICATION FAILED: You must type 'delete' exactly.");
         mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); // Scroll on error
         return; // DO NOT REMOVE: This stops the function here.
       }
     } else {
-      if (!password || password.length < 1) {
+      if (!trimmedPassword) {
         setError("PASSWORD REQUIRED: Please enter your password to delete.");
         mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); // Scroll on error
         return; // DO NOT REMOVE: This stops the function here.
       }
     }
 
-    // 3. FINAL WARNING
-    
-
-    // 4. EXECUTION (Only reached if checks above pass)
+    // 3. EXECUTION (Only reached if checks above pass)
     setLoading(true);
     try {
       const res = await fetch("http://localhost:4000/users/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          id: user.id, 
-          password: password.trim() // Send the verified string/pass
+          id: userId, 
+          password: isOAuthUser ? trimmedPassword.toLowerCase() : trimmedPassword // Send the verified string/pass
         }),
       });
 
@@ -196,8 +208,9 @@ const Settings = ({ user, setUser }) => {
         throw new Error(data.error || "Server rejected the deletion request.");
       }
 
-      // 5. SUCCESSFUL DELETION
+      // 4. SUCCESSFUL DELETION
       localStorage.removeItem("user");
+      sessionStorage.removeItem("user");
       if (setUser) setUser(null);
       navigate("/login");
       

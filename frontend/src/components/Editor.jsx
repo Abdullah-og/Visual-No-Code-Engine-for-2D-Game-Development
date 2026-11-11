@@ -395,7 +395,7 @@ const Editor = ({ user }) => {
 
       if (itemType === 'Player') {
         let parsed = {};
-        try { parsed = JSON.parse(contentStr || '{}'); } catch(e) {}
+        try { parsed = JSON.parse(contentStr || '{}'); } catch (e) { }
         if (!parsed.logic || !parsed.logic.inputs) {
           const isTopDown = activeTemplate?.id === 'maze' || activeTemplate?.id === 'puzzle';
           parsed.logic = {
@@ -414,7 +414,7 @@ const Editor = ({ user }) => {
             },
             interactions: parsed.logic?.interactions || [
               { targetType: 'Coin', action: 'AddScore' },
-              { targetType: 'Enemy', action: 'GameOver' },
+              { targetType: 'Enemy', action: 'TakeDamage' },
               { targetType: 'Spike', action: 'GameOver' },
               { targetType: 'Portal', action: 'NextScene' },
               { targetType: 'Platform', action: 'Bounce' }
@@ -555,8 +555,8 @@ const Editor = ({ user }) => {
           }} className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-cyan-400 rounded-xl text-[10px] font-black uppercase transition-colors">
             <Volume2 size={14} /> Audio Engine
           </button>
-          <button 
-            onClick={() => setShowLogicPanel(true)} 
+          <button
+            onClick={() => setShowLogicPanel(true)}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-purple-400 rounded-xl text-[10px] font-black uppercase transition-colors"
             title="Configure NPC Behaviors, AI Rules & Logic Matrix"
           >
@@ -691,10 +691,8 @@ const Editor = ({ user }) => {
             <div className="absolute top-4 left-6 right-6 flex items-center justify-between pointer-events-none z-10">
               <div className="flex items-center gap-2 px-3 py-1.5 bg-[#080b14]/90 backdrop-blur-md border border-[#1e2538] rounded-xl text-slate-300 font-mono text-[11px] pointer-events-auto shadow-lg shadow-black/40">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                <span className="font-bold text-white uppercase tracking-wider">
-                  {scenes.find(s => s.id === activeSceneId)?.name || 'Active Scene'}
-                </span>
-                <span className="text-slate-500 text-[10px]">({canvasItems.length} entities)</span>
+
+
               </div>
 
               {canvasItems.length > 0 && (
@@ -704,7 +702,7 @@ const Editor = ({ user }) => {
                   className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 hover:border-red-500/40 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all pointer-events-auto flex items-center gap-1.5 shadow-lg shadow-black/40"
                 >
                   <Trash2 size={12} />
-                  <span>Clear Canvas</span>
+                  <span>Clear all</span>
                 </button>
               )}
             </div>

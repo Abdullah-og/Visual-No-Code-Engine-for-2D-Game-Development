@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as Phaser from 'phaser';
+
+// Bulletproof Arcade Physics StaticBody polyfill for processX and processY
+if (Phaser.Physics && Phaser.Physics.Arcade && Phaser.Physics.Arcade.StaticBody) {
+  if (!Phaser.Physics.Arcade.StaticBody.prototype.processX) {
+    Phaser.Physics.Arcade.StaticBody.prototype.processX = function() {};
+  }
+  if (!Phaser.Physics.Arcade.StaticBody.prototype.processY) {
+    Phaser.Physics.Arcade.StaticBody.prototype.processY = function() {};
+  }
+}
 import { X, Play, Pause, RotateCcw, Volume2, VolumeX, ChevronDown } from 'lucide-react';
 import { createPuzzleScene } from './PuzzleScene';
 import { createMazeScene } from './MazeScene';
@@ -525,6 +535,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             this.interactiveSprites.push(this.player);
             
             this.player.body.setSize(item.width * 0.7, item.height * 0.8);
+            this.player.body.immovable = false;
+            this.player.body.allowGravity = parsed.physics?.gravity !== false;
           }
           else if (item.type === "CustomSprite") {
             const tex = this.textures.exists(item.id) ? item.id : 'fallback_player';
@@ -549,6 +561,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           this.player.setDisplaySize(64, 64);
           this.physics.world.setBounds(0, 0, 800, 600);
           this.player.setCollideWorldBounds(true);
+          this.player.body.immovable = false;
           this.player.engineLogic = {
             inputs: {
               ArrowLeft: "MoveLeft",
@@ -558,7 +571,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             },
             interactions: [
               { targetType: "Coin", action: "AddScore" },
-              { targetType: "Enemy", action: "GameOver" },
+              { targetType: "Enemy", action: "TakeDamage" },
               { targetType: "Spike", action: "GameOver" },
               { targetType: "Portal", action: "NextScene" },
               { targetType: "Platform", action: "Bounce" }
@@ -592,13 +605,40 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
         // APPLY DYNAMIC PHYSICS PROPERTIES
         this.interactiveSprites.forEach(sprite => {
-            if (sprite.body && sprite.body.type !== Phaser.Physics.Arcade.STATIC_BODY) {
-                const p = sprite.parsedPhysics || {};
+            const p = sprite.parsedPhysics || {};
+            const defaultIsSensor = (sprite.itemType === 'Coin' || sprite.itemType === 'Portal');
+            const isSensor = (p.isSensor !== undefined) ? (p.isSensor === true) : defaultIsSensor;
+            sprite.isSensor = isSensor;
+
+            // Dynamic body check in Phaser Arcade Physics (dynamic bodies have velocity)
+            const isDynamic = Boolean(sprite.body && sprite.body.velocity);
+
+            if (isDynamic) {
+                sprite.body.isSensor = isSensor;
+                if (sprite.itemType === 'Player') {
+                    sprite.body.immovable = false;
+                } else if (sprite.itemType === 'Platform' || sprite.itemType === 'Obstacle') {
+                    sprite.body.immovable = true;
+                } else {
+                    sprite.body.immovable = (p.immovable !== undefined) ? Boolean(p.immovable) : false;
+                }
                 if (p.gravity !== undefined) sprite.body.allowGravity = p.gravity;
-                if (p.immovable !== undefined) sprite.body.immovable = p.immovable;
-                if (p.bounce !== undefined) sprite.setBounce(p.bounce);
-                if (p.collideWorldBounds !== undefined) sprite.setCollideWorldBounds(p.collideWorldBounds);
-                if (p.isSensor !== undefined) sprite.body.isSensor = p.isSensor;
+                if (p.bounce !== undefined) {
+                    if (typeof sprite.setBounce === 'function') {
+                        try { sprite.setBounce(p.bounce); } catch(e) {}
+                    } else if (sprite.body.bounce) {
+                        sprite.body.bounce.set(p.bounce);
+                    }
+                }
+                if (p.collideWorldBounds !== undefined) {
+                    if (typeof sprite.body.setCollideWorldBounds === 'function') {
+                        sprite.body.setCollideWorldBounds(p.collideWorldBounds);
+                    } else {
+                        sprite.body.collideWorldBounds = !!p.collideWorldBounds;
+                    }
+                }
+            } else if (sprite.body) {
+                if (sprite.body.checkCollision) sprite.body.checkCollision.none = isSensor;
             }
         });
 
@@ -613,17 +653,79 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             }
         });
 
+        // Helper for hazard damage calculation and death
+        this.executeHazardDamage = (hitTarget, hazardSprite) => {
+            if (this.isInvulnerable || this.isGameOver) return;
+
+            const configuredDamage = hazardSprite?.aiConfig?.damage !== undefined 
+                ? Number(hazardSprite.aiConfig.damage) 
+                : (hazardSprite?.parsedPhysics?.damage !== undefined
+                    ? Number(hazardSprite.parsedPhysics.damage)
+                    : 25);
+            const dmgAmount = isNaN(configuredDamage) ? 25 : configuredDamage;
+
+            if (this.playerHealth === undefined) this.playerHealth = 100;
+            this.playerHealth -= dmgAmount;
+            if (this.playerHealth < 0) this.playerHealth = 0;
+
+            if (this.healthBarFill) {
+                this.healthBarFill.width = 200 * (this.playerHealth / 100);
+                if (this.playerHealth <= 30) this.healthBarFill.fillColor = 0xef4444;
+            }
+
+            if (hitTarget && hitTarget.active) {
+                const dmgText = this.add.text(hitTarget.x, hitTarget.y - 20, `-${dmgAmount} HP`, { 
+                    fontSize: '18px', 
+                    fill: '#ef4444', 
+                    fontStyle: 'bold',
+                    stroke: '#000000',
+                    strokeThickness: 4
+                });
+                this.tweens.add({
+                    targets: dmgText,
+                    y: dmgText.y - 40,
+                    alpha: 0,
+                    duration: 800,
+                    onComplete: () => dmgText.destroy()
+                });
+
+                this.isInvulnerable = true;
+                this.tweens.add({
+                    targets: hitTarget,
+                    alpha: 0.3,
+                    yoyo: true,
+                    repeat: 5,
+                    duration: 100,
+                    onComplete: () => {
+                        if (hitTarget && hitTarget.active) hitTarget.setAlpha(1);
+                        this.isInvulnerable = false;
+                    }
+                });
+
+                // Physical knockback away from danger
+                if (hitTarget.body && hazardSprite) {
+                    const kx = hitTarget.x < hazardSprite.x ? -160 : 160;
+                    hitTarget.setVelocityX(kx);
+                    hitTarget.setVelocityY(-220);
+                }
+            }
+
+            if (this.playerHealth <= 0) {
+                this.hitHazard(hitTarget, hazardSprite, true);
+            }
+        };
+
         // DYNAMIC INTERACTION BINDING
         this.interactiveSprites.forEach(spriteA => {
             const logic = spriteA.engineLogic || {};
-            const interactions = logic.interactions || [];
+            const hasExplicitInteractions = Array.isArray(logic.interactions);
+            const interactions = hasExplicitInteractions ? [...logic.interactions] : [];
 
-            // Granular Fallback: if there are no custom rules for these specific target types,
-            // we apply the default behaviors so the game behaves as expected.
-            if (spriteA.itemType === 'Player') {
+            // Only inject defaults when the entity has no saved interaction matrix array
+            if (!hasExplicitInteractions && spriteA.itemType === 'Player') {
                 const defaultRules = [
                     { targetType: 'Coin', action: 'AddScore' },
-                    { targetType: 'Enemy', action: 'GameOver' },
+                    { targetType: 'Enemy', action: 'TakeDamage' },
                     { targetType: 'Spike', action: 'GameOver' },
                     { targetType: 'Hazard', action: 'GameOver' },
                     { targetType: 'Trap', action: 'GameOver' },
@@ -631,17 +733,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     { targetType: 'Platform', action: 'Bounce' },
                     { targetType: 'Obstacle', action: 'Bounce' }
                 ];
-                defaultRules.forEach(defRule => {
-                    const hasCustom = interactions.some(r => r.targetType === defRule.targetType);
-                    if (!hasCustom) {
-                        interactions.push(defRule);
-                    }
-                });
-            } else if (spriteA.itemType === 'Enemy') {
-                const hasCustom = interactions.some(r => r.targetType === 'Platform');
-                if (!hasCustom) {
-                    interactions.push({ targetType: 'Platform', action: 'Bounce' });
-                }
+                interactions.push(...defaultRules);
+            } else if (!hasExplicitInteractions && spriteA.itemType === 'Enemy') {
+                interactions.push({ targetType: 'Platform', action: 'Bounce' });
             }
 
             interactions.forEach(rule => {
@@ -654,6 +748,25 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     if (audioKey) {
                         try { this.sound.play(audioKey); } catch(e) {}
                     }
+
+                    const handlePlayerDestroyed = () => {
+                        this.isGameOver = true;
+                        this.physics.pause();
+                        this.add.text(400, 300, 'DEFEAT', {
+                            fontSize: '64px', fill: '#ef4444', fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 6
+                        }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
+
+                        this.time.delayedCall(1500, () => {
+                            if (this.scene && this.sys) {
+                                this.scene.restart({
+                                    currentSceneIndex: this.currentSceneIndex,
+                                    globalCoins: this.globalCoins,
+                                    templateId: this.templateId,
+                                    playerHealth: 100
+                                });
+                            }
+                        });
+                    };
 
                     // 2. Perform Action (Core Actions or Property Modifiers)
                     if (rule.action === 'AddScore' || rule.action === 'CollectCoin') {
@@ -693,73 +806,29 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                             }
                         }
                     }
-                    else if (rule.action === 'TakeDamage') {
-                        if (this.isInvulnerable) return;
-
-                        const dmgAmount = (target && target.aiConfig && target.aiConfig.damage) 
-                            ? target.aiConfig.damage 
-                            : (rule.damage || 25);
-
-                        if (this.playerHealth === undefined) this.playerHealth = 100;
-                        this.playerHealth -= dmgAmount;
-                        if (this.playerHealth < 0) this.playerHealth = 0;
-
-                        // Update health bar UI
-                        if (this.healthBarFill) {
-                            this.healthBarFill.width = 200 * (this.playerHealth / 100);
-                            if (this.playerHealth <= 30) this.healthBarFill.fillColor = 0xef4444;
-                        }
-
-                        if (source && source.active) {
-                            const dmgText = this.add.text(source.x, source.y - 20, `-${dmgAmount} HP`, { 
-                                fontSize: '18px', 
-                                fill: '#ef4444', 
-                                fontStyle: 'bold',
-                                stroke: '#000000',
-                                strokeThickness: 4
-                            });
-                            this.tweens.add({
-                                targets: dmgText,
-                                y: dmgText.y - 40,
-                                alpha: 0,
-                                duration: 800,
-                                onComplete: () => dmgText.destroy()
-                            });
-
-                            this.isInvulnerable = true;
-                            this.tweens.add({
-                                targets: source,
-                                alpha: 0.3,
-                                yoyo: true,
-                                repeat: 5,
-                                duration: 100,
-                                onComplete: () => {
-                                    if (source && source.active) source.setAlpha(1);
-                                    this.isInvulnerable = false;
-                                }
-                            });
-
-                            // Physical knockback away from danger
-                            if (source.body && target) {
-                                const kx = source.x < target.x ? -160 : 160;
-                                source.setVelocityX(kx);
-                                source.setVelocityY(-220);
-                            }
-                        }
-
-                        if (this.playerHealth <= 0) {
-                            this.hitHazard(source, target);
-                        }
+                    else if (rule.action === 'GameOver') {
+                        this.playerHealth = 0;
+                        if (this.healthBarFill) this.healthBarFill.width = 0;
+                        this.hitHazard(source, target, true);
+                        return;
                     }
-                    else if (rule.action === 'GameOver' || rule.action === 'HitHazard') this.hitHazard(source, target);
+                    else if (rule.action === 'TakeDamage' || rule.action === 'HitHazard') {
+                        const hazardSprite = (target && (target.itemType === 'Enemy' || target.itemType === 'Spike')) ? target : source;
+                        const hitTarget = (source === this.player) ? source : (target === this.player) ? target : source;
+                        this.executeHazardDamage(hitTarget, hazardSprite);
+                    }
                     else if (rule.action === 'NextScene') this.reachPortal(source, target);
                     else if (rule.action === 'DestroyTarget') {
                         if (this.playParticle) this.playParticle(target.x, target.y, 'white');
+                        const isPlayer = (target === this.player);
                         target.destroy();
+                        if (isPlayer) handlePlayerDestroyed();
                     }
                     else if (rule.action === 'DestroySelf') {
                         if (this.playParticle) this.playParticle(source.x, source.y, 'white');
+                        const isPlayer = (source === this.player);
                         source.destroy();
+                        if (isPlayer) handlePlayerDestroyed();
                     }
                     else if (rule.action === 'Grow') {
                         source.setScale(source.scaleX * 1.5, source.scaleY * 1.5);
@@ -775,8 +844,10 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     }
                     else if (rule.action === 'Explode') {
                         if (this.playParticle) this.playParticle(target.x, target.y, 'red');
+                        const isPlayer = (source === this.player);
                         source.destroy();
                         target.destroy();
+                        if (isPlayer) handlePlayerDestroyed();
                     }
                     else if (rule.action === 'SparkleCollect') {
                         if (this.playParticle) this.playParticle(target.x, target.y, 'gold');
@@ -796,6 +867,25 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 }
             });
         });
+
+        // Fallback hazard damage for player with enemies and spikes if no explicit player rule exists
+        if (this.player) {
+            const playerLogic = this.player.engineLogic || {};
+            const playerInteractions = playerLogic.interactions || [];
+            const hasEnemyRule = playerInteractions.some(r => r.targetType === 'Enemy' || r.targetType === 'Any');
+            const hasSpikeRule = playerInteractions.some(r => r.targetType === 'Spike' || r.targetType === 'Any');
+
+            if (!hasEnemyRule && this.enemies) {
+                this.physics.add.overlap(this.player, this.enemies, (p, enemy) => {
+                    this.executeHazardDamage(p, enemy);
+                }, null, this);
+            }
+            if (!hasSpikeRule && this.spikes) {
+                this.physics.add.overlap(this.player, this.spikes, (p, spike) => {
+                    this.executeHazardDamage(p, spike);
+                }, null, this);
+            }
+        }
 
         this.keys = {
             up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
@@ -852,7 +942,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 const playerLogic = this.player.engineLogic || {};
                 const interactions = playerLogic.interactions || [
                     { targetType: 'Coin', action: 'AddScore' },
-                    { targetType: 'Enemy', action: 'GameOver' },
+                    { targetType: 'Enemy', action: 'TakeDamage' },
                     { targetType: 'Spike', action: 'GameOver' }
                  ];
                  
@@ -962,7 +1052,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
       }
 
       update(time, delta) {
-        if (!this.player || this.isGameOver) return;
+        if (!this.player || !this.player.active || !this.player.body || this.isGameOver) return;
 
         if (this.isEndless) {
               if (this.player && this.player.body) {
@@ -1073,7 +1163,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
         // Dynamic Component-Centric Logic Processing
         this.interactiveSprites.forEach(sprite => {
-            if (!sprite || !sprite.body) return;
+            if (!sprite || !sprite.body || !sprite.body.velocity || typeof sprite.setVelocityY !== 'function') return;
+            if (sprite.itemType === 'Platform' || sprite.itemType === 'Obstacle' || sprite.itemType === 'Portal' || sprite.itemType === 'Coin' || sprite.itemType === 'Spike') return;
             const rawLogic = sprite.engineLogic || {};
             const logic = { ...rawLogic, ...(rawLogic.inputs || {}) };
             const physProps = sprite.parsedPhysics || {};
@@ -1086,12 +1177,17 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             if (isGrounded) {
                 sprite.jumpCount = 0;
             }
-            
+
+            const isZeroGravity = sprite.body && sprite.body.velocity && sprite.body.allowGravity === false;
+            const dampZeroG = (vel) => (Math.abs(vel) < 5 ? 0 : vel * 0.92);
+
             // Check Horizontal Inputs
             let vx = 0;
+            let controlHorizontal = false;
             const hasDefinedInputs = rawLogic.inputs && Object.keys(rawLogic.inputs).length > 0;
 
             if (hasDefinedInputs) {
+                controlHorizontal = true;
                 if (this.keys.left.isDown || (this.keys.a && this.keys.a.isDown)) {
                     const act = logic['ArrowLeft'] || logic['KeyA'];
                     if (act === 'MoveLeft') vx = -speed;
@@ -1111,15 +1207,20 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                     if (act === 'MoveLeft') vx = -speed;
                     else if (act === 'MoveRight') vx = speed;
                 }
-                
-                // Always set velocity for player or configured controllable sprite so 'Fixed' halts movement
-                sprite.setVelocityX(vx);
-                if (vx < 0) sprite.setFlipX(true);
-                else if (vx > 0) sprite.setFlipX(false);
             } else if (sprite.itemType === 'Player') {
+                controlHorizontal = true;
                 if (this.keys.left.isDown || (this.keys.a && this.keys.a.isDown)) vx = -speed;
                 else if (this.keys.right.isDown || (this.keys.d && this.keys.d.isDown)) vx = speed;
-                sprite.setVelocityX(vx);
+            }
+
+            if (controlHorizontal) {
+                if (vx !== 0 || !isZeroGravity) {
+                    // Always set velocity when moving or gravity is enabled so 'Fixed' halts movement
+                    sprite.setVelocityX(vx);
+                } else {
+                    // Smooth floating deceleration in zero-gravity when horizontal keys are released
+                    sprite.setVelocityX(dampZeroG(sprite.body.velocity.x));
+                }
                 if (vx < 0) sprite.setFlipX(true);
                 else if (vx > 0) sprite.setFlipX(false);
             }
@@ -1160,10 +1261,30 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
             else if (this.keys.down.isDown && logic['ArrowDown'] === 'MoveDown') { vy = speed; setY = true; }
             else if (this.keys.up.isDown && logic['ArrowUp'] === 'MoveDown') { vy = speed; setY = true; }
             
-            const mapsVertical = Object.values(logic).some(v => v === 'MoveUp' || v === 'MoveDown');
+            // In zero-gravity (allowGravity === false), allow Up/Space and Down to thrust vertically and float smoothly
+            if (isZeroGravity) {
+                if ((this.keys.up.isDown && (logic['ArrowUp'] === 'Jump' || logic['ArrowUp'] === 'MoveUp' || !hasDefinedInputs)) || 
+                    (this.keys.space.isDown && (logic['Space'] === 'Jump' || !hasDefinedInputs))) {
+                    vy = -speed;
+                    setY = true;
+                } else if (this.keys.down.isDown && (logic['ArrowDown'] === 'MoveDown' || logic['ArrowDown'] === 'Fixed' || !logic['ArrowDown'])) {
+                    vy = speed;
+                    setY = true;
+                }
+            }
+
+            const canMoveVertically = hasDefinedInputs || sprite.itemType === 'Player';
+            const mapsVertical = canMoveVertically && (Object.values(logic).some(v => v === 'MoveUp' || v === 'MoveDown') || isZeroGravity);
             if (mapsVertical) {
-                if (setY) sprite.setVelocityY(vy);
-                else sprite.setVelocityY(0); // hover
+                if (setY) {
+                    sprite.setVelocityY(vy);
+                } else if (isZeroGravity) {
+                    // Gently float back down toward the bottom instead of getting stuck in mid-air
+                    const dt = Math.min(delta || 16.67, 50) / 1000;
+                    const slowFallSpeed = 95;
+                    const nextVy = Math.min(slowFallSpeed, sprite.body.velocity.y + 300 * dt);
+                    sprite.setVelocityY(nextVy);
+                }
             }
 
             // Check Shoot Input
@@ -1218,31 +1339,47 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         }
       }
 
-      hitHazard(player, hazard) {
-          if (this.isGameOver || this.isInvulnerable) return;
+      hitHazard(player, hazard, isInstantDeath = false) {
+          if (this.isGameOver) return;
+          if (this.isInvulnerable && this.playerHealth > 0 && !isInstantDeath) return;
           
           let targetStr = 'System';
-          let damage = 0;
-          if (this.spikes && this.spikes.contains(hazard)) { targetStr = 'Spike'; damage = hazard?.aiConfig?.damage || 30; }
-          else if (this.enemies && this.enemies.contains(hazard)) { targetStr = 'Enemy'; damage = hazard?.aiConfig?.damage || 50; }
-          else if (hazard?.aiConfig?.damage) { damage = hazard.aiConfig.damage; }
-          else { damage = 25; }
+          let damage = 25;
+          const hazardSprite = (hazard && hazard.itemType) ? hazard : null;
+          if (hazardSprite && hazardSprite.aiConfig && hazardSprite.aiConfig.damage !== undefined) {
+              damage = Number(hazardSprite.aiConfig.damage);
+          } else if (this.spikes && this.spikes.contains(hazard)) {
+              targetStr = 'Spike';
+              damage = (hazard?.aiConfig?.damage !== undefined) ? Number(hazard.aiConfig.damage) : 25;
+          } else if (this.enemies && this.enemies.contains(hazard)) {
+              targetStr = 'Enemy';
+              damage = (hazard?.aiConfig?.damage !== undefined) ? Number(hazard.aiConfig.damage) : 25;
+          } else if (hazard?.aiConfig?.damage !== undefined) {
+              damage = Number(hazard.aiConfig.damage);
+          }
+          if (isNaN(damage)) damage = 25;
           
           const soundRule = this.logicRules.find(r => r.event === 'Collision' && (r.target === targetStr || r.target === 'Player') && r.action === 'PlaySound');
           if (soundRule && soundRule.value) {
               try { this.sound.play(soundRule.value); } catch(e) {}
           }
 
-          this.playerHealth -= damage;
-          if (this.playerHealth < 0) this.playerHealth = 0;
+          if (isInstantDeath) {
+              this.playerHealth = 0;
+          } else if (this.playerHealth > 0) {
+              this.playerHealth -= damage;
+              if (this.playerHealth < 0) this.playerHealth = 0;
+          }
           
           // Update Health UI
           this.healthBarFill.width = 200 * (this.playerHealth / 100);
           if (this.playerHealth <= 30) this.healthBarFill.fillColor = 0xef4444;
 
           // Damage floating text
-          const dmgText = this.add.text(player.x, player.y - 30, `-${damage}`, { fontSize: '24px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-          this.tweens.add({ targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy() });
+          if (player && player.x !== undefined && !isInstantDeath) {
+              const dmgText = this.add.text(player.x, player.y - 30, `-${damage} HP`, { fontSize: '24px', fill: '#ef4444', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+              this.tweens.add({ targets: dmgText, y: dmgText.y - 40, alpha: 0, duration: 800, onComplete: () => dmgText.destroy() });
+          }
 
           if (this.playerHealth <= 0) {
               this.isGameOver = true;
@@ -1303,14 +1440,20 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
       async saveCoinsToAssetStore() {
           try {
-              const userStr = localStorage.getItem('user');
-              if (userStr) {
-                  const user = JSON.parse(userStr);
-                  await fetch('http://localhost:4000/users/update-coins', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ id: user.id, coins: this.globalCoins })
-                  });
+              const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
+              if (!userStr) return;
+              const parsed = JSON.parse(userStr);
+              const user = parsed?.user || parsed;
+              const coinsToAdd = Number(this.globalCoins) || 0;
+              if (!user?.id || coinsToAdd <= 0) return;
+
+              const res = await fetch('http://localhost:4000/users/update-coins', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ id: user.id, coins: coinsToAdd })
+              });
+              if (!res.ok) {
+                  console.error('Failed to update coins:', res.status, await res.text());
               }
           } catch(e) {
               console.error("Failed to save coins to Asset Store", e);
