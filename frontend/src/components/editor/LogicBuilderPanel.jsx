@@ -370,15 +370,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                       className="accent-emerald-500 w-4 h-4 cursor-pointer"
                     />
                   </div>
-                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Immovable (Solid)</span>
-                    <input
-                      type="checkbox"
-                      checked={JSON.parse(selectedItem.content || '{}').physics?.immovable || false}
-                      onChange={(e) => handlePhysicsChange('immovable', e.target.checked)}
-                      className="accent-emerald-500 w-4 h-4 cursor-pointer"
-                    />
-                  </div>
+                  
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Air Double Jump</span>
                     <input
