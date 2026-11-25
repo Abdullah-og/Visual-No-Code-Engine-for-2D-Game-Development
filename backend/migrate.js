@@ -74,6 +74,16 @@ async function migrate() {
                 resolve();
             });
         });
+
+        // 2e. Add settings to projects if not exists
+        await new Promise((resolve) => {
+            db.query('ALTER TABLE projects ADD COLUMN settings TEXT', (err) => {
+                if (err && err.code !== 'ER_DUP_FIELDNAME') {
+                    console.log('Warning on altering table projects settings:', err.message);
+                }
+                resolve();
+            });
+        });
         
         // 3. Add foreign key (ignore if exists)
         await new Promise((resolve) => {

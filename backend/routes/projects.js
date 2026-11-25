@@ -2,6 +2,13 @@ const express = require('express');
 const db = require('../db');
 const router = express.Router();
 
+// Ensure settings column exists in projects table
+db.query('ALTER TABLE projects ADD COLUMN settings TEXT', (err) => {
+  if (err && err.code !== 'ER_DUP_FIELDNAME') {
+    // Ignored if column already exists
+  }
+});
+
 // ------------------------
 // PROJECT MANAGEMENT ROUTES
 // ------------------------
@@ -169,24 +176,37 @@ router.delete('/components/:id', (req, res) => {
 // UPDATE PROJECT DETAILS (Settings)
 router.put('/:id', (req, res) => {
   const projectId = req.params.id;
-  const { project_name, description, thumbnail } = req.body;
+  const { project_name, description, thumbnail, settings } = req.body;
 
   if (!project_name) {
     return res.status(400).json({ error: 'Project name is required' });
   }
 
-  // We include thumbnail in the update query
+  const settingsStr = settings ? (typeof settings === 'object' ? JSON.stringify(settings) : settings) : null;
+
+  // We include thumbnail and settings in the update query
   const sql = `
     UPDATE projects 
-    SET project_name = ?, description = ?, thumbnail = ? 
+    SET project_name = ?, description = ?, thumbnail = ?, settings = ? 
     WHERE id = ?
   `;
 
   db.query(
     sql, 
-    [project_name, description || null, thumbnail || null, projectId], 
+    [project_name, description || null, thumbnail || null, settingsStr, projectId], 
     (err, result) => {
       if (err) {
+        if (err.code === 'ER_BAD_FIELD_ERROR') {
+          // Fallback if settings column does not exist yet in legacy schema
+          return db.query(
+            'UPDATE projects SET project_name = ?, description = ?, thumbnail = ? WHERE id = ?',
+            [project_name, description || null, thumbnail || null, projectId],
+            (err2) => {
+              if (err2) return res.status(500).json({ error: 'Error updating project details' });
+              return res.json({ message: 'Project updated successfully' });
+            }
+          );
+        }
         console.error("Database Error:", err);
         return res.status(500).json({ error: 'Error updating project details' });
       }

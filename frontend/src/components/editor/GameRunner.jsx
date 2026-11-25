@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as Phaser from 'phaser';
 
 // Bulletproof Arcade Physics StaticBody polyfill for processX and processY
@@ -10,7 +10,7 @@ if (Phaser.Physics && Phaser.Physics.Arcade && Phaser.Physics.Arcade.StaticBody)
     Phaser.Physics.Arcade.StaticBody.prototype.processY = function() {};
   }
 }
-import { X, Play, Pause, RotateCcw, Volume2, VolumeX, ChevronDown } from 'lucide-react';
+import { X, Play, Pause, RotateCcw, Volume2, VolumeX, ChevronDown, Gamepad2, Music } from 'lucide-react';
 import { createPuzzleScene } from './PuzzleScene';
 import { createMazeScene } from './MazeScene';
 import { createRunnerScene } from './RunnerScene';
@@ -43,9 +43,37 @@ const getSvgBlobUrl = (dataUri) => {
   }
 };
 
-export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets = [], projectId, templateId, activeSceneId, onExit }) => {
+export const GameRunner = ({ 
+  projectScenes = [], 
+  allComponents = {}, 
+  audioAssets = [], 
+  projectId, 
+  templateId, 
+  activeSceneId, 
+  onExit,
+  projectTitle,
+  projectSettings 
+}) => {
   const gameContainerRef = useRef(null);
   const gameInstanceRef = useRef(null);
+
+  // Settings & Audio Master State
+  const parsedSettings = useMemo(() => {
+    let s = projectSettings;
+    if (typeof s === 'string') {
+      try { s = JSON.parse(s); } catch (e) { s = {}; }
+    }
+    return {
+      resolution: s?.resolution || '800x600',
+      width: parseInt(s?.width, 10) || 800,
+      height: parseInt(s?.height, 10) || 600,
+      bgmTrack: s?.bgmTrack || null,
+      bgmVolume: s?.bgmVolume !== undefined ? Number(s.bgmVolume) : 70,
+      sfxVolume: s?.sfxVolume !== undefined ? Number(s.sfxVolume) : 100
+    };
+  }, [projectSettings]);
+
+  const bgmAudioRef = useRef(null);
 
   // Testing Simulation State
   const [isPaused, setIsPaused] = useState(false);
@@ -62,6 +90,54 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
   isMutedRef.current = isMuted;
   const currentSceneIdxRef = useRef(currentSceneIdx);
   currentSceneIdxRef.current = currentSceneIdx;
+
+  // Background Music (BGM) Engine
+  useEffect(() => {
+    if (parsedSettings.bgmTrack) {
+      try {
+        if (!bgmAudioRef.current) {
+          bgmAudioRef.current = new Audio(parsedSettings.bgmTrack);
+          bgmAudioRef.current.loop = true;
+        } else if (bgmAudioRef.current.src !== parsedSettings.bgmTrack) {
+          bgmAudioRef.current.src = parsedSettings.bgmTrack;
+        }
+        bgmAudioRef.current.volume = Math.max(0, Math.min(1, parsedSettings.bgmVolume / 100));
+        bgmAudioRef.current.muted = isMuted;
+
+        if (!isPaused && !isMuted) {
+          bgmAudioRef.current.play().catch(() => {});
+        } else {
+          bgmAudioRef.current.pause();
+        }
+      } catch (err) {
+        console.error("BGM init error:", err);
+      }
+    } else if (bgmAudioRef.current) {
+      bgmAudioRef.current.pause();
+    }
+
+    return () => {
+      if (bgmAudioRef.current) {
+        bgmAudioRef.current.pause();
+      }
+    };
+  }, [parsedSettings.bgmTrack, parsedSettings.bgmVolume, isMuted, isPaused]);
+
+  // Synchronize Phaser SFX Master Volume
+  useEffect(() => {
+    if (gameInstanceRef.current && gameInstanceRef.current.sound) {
+      const sfxVol = Math.max(0, Math.min(1, parsedSettings.sfxVolume / 100));
+      gameInstanceRef.current.sound.volume = sfxVol;
+    }
+  }, [parsedSettings.sfxVolume]);
+
+  const handleExitGame = useCallback(() => {
+    if (bgmAudioRef.current) {
+      bgmAudioRef.current.pause();
+      bgmAudioRef.current = null;
+    }
+    if (onExit) onExit();
+  }, [onExit]);
 
   const getActiveScene = useCallback(() => {
     if (!gameInstanceRef.current || !gameInstanceRef.current.scene) return null;
@@ -80,6 +156,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         activeScene.physics.resume();
       }
       setIsPaused(false);
+      if (bgmAudioRef.current && !isMutedRef.current) {
+        bgmAudioRef.current.play().catch(() => {});
+      }
       if (gameInstanceRef.current && gameInstanceRef.current.canvas) {
         gameInstanceRef.current.canvas.focus();
       }
@@ -89,6 +168,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
         activeScene.physics.pause();
       }
       setIsPaused(true);
+      if (bgmAudioRef.current) {
+        bgmAudioRef.current.pause();
+      }
     }
   }, [getActiveScene]);
 
@@ -121,6 +203,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
     setIsMuted(nextMuted);
     if (gameInstanceRef.current && gameInstanceRef.current.sound) {
       gameInstanceRef.current.sound.mute = nextMuted;
+    }
+    if (bgmAudioRef.current) {
+      bgmAudioRef.current.muted = nextMuted;
     }
   }, []);
 
@@ -1529,8 +1614,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
     const config = {
       type: Phaser.AUTO,
-      width: 800,
-      height: 600,
+      width: parsedSettings.width || 800,
+      height: parsedSettings.height || 600,
       parent: gameContainerRef.current,
       backgroundColor: isPuzzle ? '#0f172a' : isRunner ? '#0a0a16' : '#3b82f6', 
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -1544,6 +1629,7 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
           game.canvas.focus();
           if (game.sound) {
             game.sound.mute = isMutedRef.current;
+            game.sound.volume = Math.max(0, Math.min(1, parsedSettings.sfxVolume / 100));
           }
         }
       },
@@ -1580,16 +1666,31 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
     <div className="absolute inset-0 z-[150] bg-[#080b13] flex flex-col select-none overflow-hidden font-sans">
       {/* TESTING SIMULATION TOP BAR */}
       <div className="h-14 bg-[#0c101a] border-b border-[#1e2538] px-5 flex items-center justify-between shadow-2xl z-20 shrink-0">
-        {/* Left Side: Status & Scene Picker */}
+        {/* Left Side: Game Title, Resolution & Scene Picker */}
         <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0d121f] border border-[#1e2538] text-cyan-300 font-bold text-xs truncate max-w-[220px]" title={projectTitle || "Game Simulation"}>
+            <Gamepad2 size={14} className="text-cyan-400 shrink-0" />
+            <span className="truncate">{projectTitle || "Game Simulation"}</span>
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800/40 shrink-0">
+              {parsedSettings.width}×{parsedSettings.height}
+            </span>
+          </div>
+
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/40 border border-white/5">
             <div className={`w-2.5 h-2.5 rounded-full ${
               isPaused ? 'bg-amber-400' : 'bg-cyan-400'
             } shadow-sm animate-pulse`}></div>
-            <span className="text-white font-bold tracking-wider uppercase text-[11px]">
-              {isPaused ? 'Simulation Paused' : 'Simulation Active'}
+            <span className="text-white font-bold tracking-wider uppercase text-[10px]">
+              {isPaused ? 'Paused' : 'Active'}
             </span>
           </div>
+
+          {parsedSettings.bgmTrack && (
+            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-950/30 border border-purple-500/30 text-purple-300 text-[10px] font-bold">
+              <Music size={11} className={isPaused || isMuted ? 'opacity-40' : 'animate-bounce text-purple-400'} />
+              <span>BGM {isMuted ? 'Muted' : `${parsedSettings.bgmVolume}%`}</span>
+            </div>
+          )}
 
           {/* Level / Scene Selector Dropdown */}
           {projectScenes.length > 1 && (
@@ -1671,9 +1772,9 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
 
           {/* Terminate Game Button */}
           <button
-            onClick={onExit}
+            onClick={handleExitGame}
             title="Terminate Test Simulation"
-            className="px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 border border-red-500/30 hover:border-red-500/50"
+            className="px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 border border-red-500/30 hover:border-red-500/50 cursor-pointer"
           >
             <X size={14} />
             <span>Exit</span>
@@ -1718,8 +1819,8 @@ export const GameRunner = ({ projectScenes = [], allComponents = {}, audioAssets
                 </button>
 
                 <button
-                  onClick={onExit}
-                  className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                  onClick={handleExitGame}
+                  className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <X size={14} />
                   <span>Exit to Editor</span>

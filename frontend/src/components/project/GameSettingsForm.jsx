@@ -1,0 +1,399 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  Monitor, 
+  Music, 
+  Volume2, 
+  VolumeX, 
+  Play, 
+  Pause, 
+  Check, 
+  Radio, 
+  Type, 
+  Sparkles, 
+  SlidersHorizontal 
+} from 'lucide-react';
+
+export const RESOLUTION_PRESETS = [
+  { id: '800x600', label: '800 × 600', aspect: '4:3', tag: 'Classic Arcade (Default)', width: 800, height: 600 },
+  { id: '1280x720', label: '1280 × 720', aspect: '16:9', tag: 'HD Widescreen', width: 1280, height: 720 },
+  { id: '960x540', label: '960 × 540', aspect: '16:9', tag: 'qHD Standard', width: 960, height: 540 },
+  { id: '1920x1080', label: '1920 × 1080', aspect: '16:9', tag: 'Full HD Canvas', width: 1920, height: 1080 },
+  { id: '640x480', label: '640 × 480', aspect: '4:3', tag: 'Retro Pixel', width: 640, height: 480 },
+];
+
+export const DEFAULT_BGM_TRACKS = [
+  { id: 'none', name: 'No Background Music', url: '' },
+  { id: 'default_boss', name: 'Boss Battle Theme (Epic Synth)', url: 'http://localhost:4000/uploads/epic-boss-battle-2.mp3' },
+  { id: 'default_action', name: 'Action Adventure Loop', url: 'http://localhost:4000/uploads/laser-gun-shot.mp3' }
+];
+
+export const GameSettingsForm = ({
+  projectName = '',
+  setProjectName,
+  description = '',
+  setDescription,
+  settings = {},
+  setSettings,
+  audioAssets = []
+}) => {
+  const [isPlayingPreview, setIsPlayingPreview] = useState(false);
+  const previewAudioRef = useRef(null);
+
+  // Parse current settings with safe defaults
+  const currentResolution = settings?.resolution || '800x600';
+  const currentBgmTrack = settings?.bgmTrack !== undefined ? settings.bgmTrack : '';
+  const currentBgmVolume = settings?.bgmVolume !== undefined ? Number(settings.bgmVolume) : 70;
+  const currentSfxVolume = settings?.sfxVolume !== undefined ? Number(settings.sfxVolume) : 100;
+  const autoPlayBgm = settings?.autoPlayBgm !== false;
+
+  // Cleanup audio preview on unmount
+  useEffect(() => {
+    return () => {
+      if (previewAudioRef.current) {
+        previewAudioRef.current.pause();
+        previewAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleResolutionSelect = (preset) => {
+    setSettings({
+      ...settings,
+      resolution: preset.id,
+      width: preset.width,
+      height: preset.height
+    });
+  };
+
+  const handleBgmSelect = (url) => {
+    // Stop any current preview when changing track
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      setIsPlayingPreview(false);
+    }
+    setSettings({
+      ...settings,
+      bgmTrack: url
+    });
+  };
+
+  const handleBgmVolumeChange = (vol) => {
+    const val = Number(vol);
+    setSettings({
+      ...settings,
+      bgmVolume: val
+    });
+    if (previewAudioRef.current) {
+      previewAudioRef.current.volume = val / 100;
+    }
+  };
+
+  const handleSfxVolumeChange = (vol) => {
+    setSettings({
+      ...settings,
+      sfxVolume: Number(vol)
+    });
+  };
+
+  const toggleBgmAudioPreview = () => {
+    if (!currentBgmTrack) return;
+
+    if (isPlayingPreview && previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      setIsPlayingPreview(false);
+    } else {
+      if (!previewAudioRef.current || previewAudioRef.current.src !== currentBgmTrack) {
+        previewAudioRef.current = new Audio(currentBgmTrack);
+        previewAudioRef.current.onended = () => setIsPlayingPreview(false);
+      }
+      previewAudioRef.current.volume = currentBgmVolume / 100;
+      previewAudioRef.current.play()
+        .then(() => setIsPlayingPreview(true))
+        .catch(() => setIsPlayingPreview(false));
+    }
+  };
+
+  const playTestSfx = () => {
+    try {
+      // Use jump sound or audio synthesized tone
+      const testSoundUrl = 'http://localhost:4000/uploads/cartoon-jump.mp3';
+      const audio = new Audio(testSoundUrl);
+      audio.volume = Math.max(0, Math.min(1, currentSfxVolume / 100));
+      audio.play().catch(() => {
+        // Fallback Web Audio beep if asset file is not on disk
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          gain.gain.value = (currentSfxVolume / 100) * 0.2;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5 note
+          osc.start();
+          osc.stop(ctx.currentTime + 0.15);
+        } catch (err) {}
+      });
+    } catch (e) {}
+  };
+
+  // Compile full list of audio choices (user uploads + preset tracks)
+  const userAudios = (audioAssets || []).filter(a => a.type === 'audio' || a.category === 'music' || a.category === 'sfx');
+  const availableBgmList = [
+    { id: '', name: 'No Background Music (Disabled)', url: '' },
+    ...DEFAULT_BGM_TRACKS.filter(t => t.url),
+    ...userAudios.map(a => ({ id: a.id.toString(), name: a.name || 'Audio Track', url: a.url }))
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* 1. GAME TITLE & IDENTITY SECTION */}
+      {setProjectName && (
+        <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+          <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+          
+          <div className="flex items-center gap-3 border-b border-slate-800 pb-4 mb-6">
+            <div className="p-2 bg-cyan-500/10 text-cyan-400 rounded-xl border border-cyan-500/20">
+              <Type size={18} />
+            </div>
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-200">
+                Game Title & Identity
+              </h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Project display name and metadata
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-5 relative z-10">
+            <div>
+              <label className="block text-[11px] font-black text-slate-400 uppercase tracking-[0.1em] mb-2">
+                Game Title
+              </label>
+              <div className="relative flex items-center bg-[#151a23] border border-slate-700/60 rounded-xl focus-within:border-cyan-500/50 focus-within:bg-[#0b0f19] transition-all shadow-inner">
+                <input 
+                  type="text"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="e.g. Cyber Runner 2049, Castle Maze..."
+                  className="w-full bg-transparent text-white text-sm font-bold px-5 py-3.5 outline-none placeholder:text-slate-600"
+                />
+              </div>
+            </div>
+
+            {setDescription && (
+              <div>
+                <label className="block text-[11px] font-black text-slate-400 uppercase tracking-[0.1em] mb-2">
+                  Game Description
+                </label>
+                <div className="relative flex items-start bg-[#151a23] border border-slate-700/60 rounded-xl focus-within:border-cyan-500/50 focus-within:bg-[#0b0f19] transition-all shadow-inner">
+                  <textarea 
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Brief description of gameplay objectives, mechanics, and theme..."
+                    className="w-full bg-transparent text-white text-xs font-medium px-5 py-3.5 outline-none placeholder:text-slate-600 h-20 resize-none"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 2. GAME RESOLUTION & DISPLAY SECTION */}
+      <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+              <Monitor size={18} />
+            </div>
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-200">
+                Game Resolution & Viewport
+              </h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Phaser 2D Canvas Dimensions & Aspect Ratio
+              </p>
+            </div>
+          </div>
+          
+          <span className="px-3 py-1 bg-blue-500/10 border border-blue-500/30 text-blue-400 rounded-full font-mono text-[10px] font-black">
+            Active: {currentResolution}
+          </span>
+        </div>
+
+        {/* Resolution Preset Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 relative z-10">
+          {RESOLUTION_PRESETS.map((preset) => {
+            const isSelected = currentResolution === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleResolutionSelect(preset)}
+                className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                  isSelected 
+                    ? 'bg-blue-500/10 border-blue-500/60 shadow-[0_0_20px_rgba(59,130,246,0.15)] ring-1 ring-blue-500/30' 
+                    : 'bg-[#151a23] border-slate-800 hover:border-slate-700 hover:bg-[#1a2030]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${
+                    isSelected ? 'bg-blue-500 text-black' : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {preset.aspect}
+                  </span>
+                  {isSelected && <Check size={14} className="text-blue-400" />}
+                </div>
+
+                <div>
+                  <h4 className="text-white font-black text-sm tracking-tight">{preset.label}</h4>
+                  <p className="text-[10px] font-medium text-slate-400 mt-0.5">{preset.tag}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. AUDIO SYSTEM: BACKGROUND MUSIC & SFX CONTROLS */}
+      <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-purple-500/10 text-purple-400 rounded-xl border border-purple-500/20">
+              <Music size={18} />
+            </div>
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-200">
+                Audio Engine Configuration
+              </h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Background Music (BGM) & Sound Effects (SFX) Volume
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+          
+          {/* LEFT: BACKGROUND MUSIC (BGM) */}
+          <div className="space-y-5 bg-[#0f1320] p-6 rounded-2xl border border-slate-800/80">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+                <Music size={14} /> Background Music (BGM)
+              </span>
+              {currentBgmTrack && (
+                <button
+                  type="button"
+                  onClick={toggleBgmAudioPreview}
+                  className="px-3 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 rounded-lg text-[10px] font-black uppercase flex items-center gap-1.5 transition-all shadow-sm"
+                >
+                  {isPlayingPreview ? <Pause size={11} /> : <Play size={11} className="fill-purple-300" />}
+                  <span>{isPlayingPreview ? 'Pause' : 'Preview'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Track Selector Dropdown */}
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                Selected Music Track
+              </label>
+              <div className="relative">
+                <select
+                  value={currentBgmTrack}
+                  onChange={(e) => handleBgmSelect(e.target.value)}
+                  className="w-full bg-[#151a23] border border-slate-700/80 rounded-xl text-white text-xs font-bold px-4 py-3 outline-none focus:border-purple-500/60 transition-colors cursor-pointer appearance-none"
+                >
+                  {availableBgmList.map((track, idx) => (
+                    <option key={`${track.id}_${idx}`} value={track.url} className="bg-[#11141e] text-white">
+                      {track.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 text-xs">
+                  ▼
+                </div>
+              </div>
+            </div>
+
+            {/* BGM Volume Slider */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  {currentBgmVolume === 0 ? <VolumeX size={13} className="text-red-400" /> : <Volume2 size={13} className="text-purple-400" />}
+                  BGM Master Volume
+                </span>
+                <span className="font-mono text-xs font-black text-purple-300">
+                  {currentBgmVolume}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={currentBgmVolume}
+                onChange={(e) => handleBgmVolumeChange(e.target.value)}
+                className="w-full h-2 bg-[#1a2033] rounded-lg appearance-none cursor-pointer accent-purple-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* RIGHT: SOUND EFFECTS (SFX) */}
+          <div className="space-y-5 bg-[#0f1320] p-6 rounded-2xl border border-slate-800/80 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                  <Volume2 size={14} /> Sound Effects (SFX)
+                </span>
+                <button
+                  type="button"
+                  onClick={playTestSfx}
+                  className="px-3 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 rounded-lg text-[10px] font-black uppercase flex items-center gap-1.5 transition-all shadow-sm"
+                >
+                  <Sparkles size={11} />
+                  <span>Test SFX</span>
+                </button>
+              </div>
+
+              {/* SFX Volume Slider */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                    {currentSfxVolume === 0 ? <VolumeX size={13} className="text-red-400" /> : <Volume2 size={13} className="text-cyan-400" />}
+                    SFX Output Volume
+                  </span>
+                  <span className="font-mono text-xs font-black text-cyan-300">
+                    {currentSfxVolume}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={currentSfxVolume}
+                  onChange={(e) => handleSfxVolumeChange(e.target.value)}
+                  className="w-full h-2 bg-[#1a2033] rounded-lg appearance-none cursor-pointer accent-cyan-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="p-3 bg-[#151a23] rounded-xl border border-slate-800 flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
+              <p className="text-[10px] text-slate-400 font-medium leading-relaxed">
+                Controls interaction sounds (Jumps, coin collection, attacks, and audio rule actions).
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default GameSettingsForm;

@@ -4,13 +4,14 @@ import { DndContext, useDroppable, useDraggable, DragOverlay, PointerSensor, use
 import {
   ChevronLeft, Save, Play, MousePointer2,
   Trash2, Copy, Move, Layers, Settings, Settings2, ListPlus, X, AlertTriangle, Box, Plus,
-  User, CircleDollarSign, Square, Image as ImageIcon, Skull, Triangle, Disc, Music, Volume2, Bot
+  User, CircleDollarSign, Square, Image as ImageIcon, Skull, Triangle, Disc, Music, Volume2, Bot, Sliders
 } from "lucide-react";
 
 import { CanvasItem } from "./editor/CanvasItem";
 import { PaletteItem } from "./editor/PaletteItem";
 import { GameRunner } from "./editor/GameRunner";
 import { LogicBuilderPanel } from "./editor/LogicBuilderPanel";
+import { GameSettingsForm } from "./project/GameSettingsForm";
 import { templates } from "../templates";
 
 const GRID_SIZE = 20;
@@ -73,6 +74,18 @@ const Editor = ({ user }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [showLogicPanel, setShowLogicPanel] = useState(false);
   const [showAudioManager, setShowAudioManager] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [editorSettings, setEditorSettings] = useState({
+    resolution: '800x600',
+    width: 800,
+    height: 600,
+    bgmTrack: '',
+    bgmVolume: 70,
+    sfxVolume: 100
+  });
+  const [editorProjectName, setEditorProjectName] = useState('');
+  const [editorDescription, setEditorDescription] = useState('');
 
   const [editingNodeId, setEditingNodeId] = useState(null);
   const [editingNodeName, setEditingNodeName] = useState("");
@@ -100,6 +113,14 @@ const Editor = ({ user }) => {
         const res = await fetch(`http://localhost:4000/projects/project/${projectId}`);
         const data = await res.json();
         setProject(data);
+        setEditorProjectName(data.project_name || '');
+        setEditorDescription(data.description || '');
+        if (data.settings) {
+          try {
+            const parsed = typeof data.settings === 'string' ? JSON.parse(data.settings) : data.settings;
+            setEditorSettings(prev => ({ ...prev, ...parsed }));
+          } catch (e) {}
+        }
         localStorage.setItem('lastProjectId', projectId);
         if (data.template_id && templates[data.template_id]) {
           setActiveTemplate(templates[data.template_id]);
@@ -549,6 +570,23 @@ const Editor = ({ user }) => {
           <span className="text-xs font-bold tracking-widest uppercase">{project?.project_name || "Synthesizing..."}</span>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              setEditorProjectName(project?.project_name || '');
+              setEditorDescription(project?.description || '');
+              if (project?.settings) {
+                try {
+                  const parsed = typeof project.settings === 'string' ? JSON.parse(project.settings) : project.settings;
+                  setEditorSettings(prev => ({ ...prev, ...parsed }));
+                } catch (e) {}
+              }
+              setShowSettingsModal(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] hover:border-blue-500/40 text-blue-400 rounded-xl text-[10px] font-black uppercase transition-colors"
+            title="Configure Game Title, Resolution, BGM & SFX"
+          >
+            <Sliders size={14} /> Game Settings
+          </button>
           <button onClick={() => {
             if (window.editorFetchAssets) window.editorFetchAssets();
             setShowAudioManager(true);
@@ -820,6 +858,8 @@ const Editor = ({ user }) => {
           templateId={activeTemplate.id}
           activeSceneId={activeSceneId}
           onExit={() => setIsPlaying(false)}
+          projectTitle={project?.project_name}
+          projectSettings={project?.settings}
         />
       )}
 
@@ -1087,6 +1127,95 @@ const Editor = ({ user }) => {
                   className="p-2.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/30 rounded-lg transition-all"
                 >
                   <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GAME SETTINGS MODAL */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-[#0b0f19] border border-[#1e2538] rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-6 border-b border-[#1e2538] flex justify-between items-center bg-[#0d121f]">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
+                  <Sliders size={20} />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-white uppercase tracking-tight">Game Customization Settings</h2>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Configure Title, Viewport Resolution & Audio Master</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="text-slate-500 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-7 overflow-y-auto flex-1">
+              <GameSettingsForm
+                projectName={editorProjectName}
+                setProjectName={setEditorProjectName}
+                description={editorDescription}
+                setDescription={setEditorDescription}
+                settings={editorSettings}
+                setSettings={setEditorSettings}
+                audioAssets={audioAssets}
+              />
+            </div>
+
+            <div className="p-5 border-t border-[#1e2538] bg-[#0d121f] flex justify-between items-center shrink-0">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                Changes apply immediately to Play Test
+              </span>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsModal(false)}
+                  className="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-black uppercase tracking-wider hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingSettings}
+                  onClick={async () => {
+                    setSavingSettings(true);
+                    try {
+                      const res = await fetch(`http://localhost:4000/projects/${projectId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          project_name: editorProjectName,
+                          description: editorDescription,
+                          thumbnail: project?.thumbnail,
+                          settings: editorSettings
+                        })
+                      });
+                      if (res.ok) {
+                        setProject(prev => ({
+                          ...prev,
+                          project_name: editorProjectName,
+                          description: editorDescription,
+                          settings: editorSettings
+                        }));
+                        setShowSettingsModal(false);
+                        setShowSuccess(true);
+                        setTimeout(() => setShowSuccess(false), 2500);
+                      }
+                    } catch (err) {
+                      console.error("Failed to save settings:", err);
+                    } finally {
+                      setSavingSettings(false);
+                    }
+                  }}
+                  className="px-7 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-400 hover:to-cyan-300 text-black text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 cursor-pointer disabled:opacity-50"
+                >
+                  {savingSettings ? 'Saving...' : 'Apply & Save'}
                 </button>
               </div>
             </div>
