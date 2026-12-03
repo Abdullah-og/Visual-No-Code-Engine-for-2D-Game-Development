@@ -10,7 +10,10 @@ import {
   Radio, 
   Type, 
   Sparkles, 
-  SlidersHorizontal 
+  SlidersHorizontal,
+  Lock,
+  AlertTriangle,
+  ExternalLink
 } from 'lucide-react';
 
 export const RESOLUTION_PRESETS = [
@@ -22,9 +25,7 @@ export const RESOLUTION_PRESETS = [
 ];
 
 export const DEFAULT_BGM_TRACKS = [
-  { id: 'none', name: 'No Background Music', url: '' },
-  { id: 'default_boss', name: 'Boss Battle Theme (Epic Synth)', url: 'http://localhost:4000/uploads/epic-boss-battle-2.mp3' },
-  { id: 'default_action', name: 'Action Adventure Loop', url: 'http://localhost:4000/uploads/laser-gun-shot.mp3' }
+  { id: 'none', name: 'No Background Music (Disabled)', url: '' }
 ];
 
 export const GameSettingsForm = ({
@@ -95,8 +96,28 @@ export const GameSettingsForm = ({
     });
   };
 
+  // Compile list of audio choices strictly from the user's personal Vault
+  const vaultAudios = (audioAssets || []).filter(a => 
+    a.type === 'audio' || a.category === 'music' || a.category === 'sfx'
+  );
+
+  const availableBgmList = [
+    { id: '', name: 'No Background Music (Disabled)', url: '', category: 'none' },
+    ...vaultAudios.map(a => ({ 
+      id: a.id ? a.id.toString() : a.url, 
+      name: `${a.name || 'Vault Audio'}${a.category ? ` (${a.category.toUpperCase()})` : ''}`, 
+      url: a.url,
+      category: a.category || 'music'
+    }))
+  ];
+
+  // Identify if currently configured track is not unlocked in the user's Vault
+  const isCurrentTrackLocked = Boolean(
+    currentBgmTrack && !availableBgmList.some(t => t.url === currentBgmTrack)
+  );
+
   const toggleBgmAudioPreview = () => {
-    if (!currentBgmTrack) return;
+    if (!currentBgmTrack || isCurrentTrackLocked) return;
 
     if (isPlayingPreview && previewAudioRef.current) {
       previewAudioRef.current.pause();
@@ -115,34 +136,33 @@ export const GameSettingsForm = ({
 
   const playTestSfx = () => {
     try {
-      // Use jump sound or audio synthesized tone
-      const testSoundUrl = 'http://localhost:4000/uploads/cartoon-jump.mp3';
-      const audio = new Audio(testSoundUrl);
-      audio.volume = Math.max(0, Math.min(1, currentSfxVolume / 100));
-      audio.play().catch(() => {
-        // Fallback Web Audio beep if asset file is not on disk
-        try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          gain.gain.value = (currentSfxVolume / 100) * 0.2;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5 note
-          osc.start();
-          osc.stop(ctx.currentTime + 0.15);
-        } catch (err) {}
-      });
-    } catch (e) {}
+      // Prioritize an audio from the user's Vault
+      const vaultSfx = (audioAssets || []).find(a => a.category === 'sfx' || a.type === 'audio');
+      if (vaultSfx && vaultSfx.url) {
+        const audio = new Audio(vaultSfx.url);
+        audio.volume = Math.max(0, Math.min(1, currentSfxVolume / 100));
+        audio.play().catch(() => playFallbackBeep());
+      } else {
+        playFallbackBeep();
+      }
+    } catch (e) {
+      playFallbackBeep();
+    }
   };
 
-  // Compile full list of audio choices (user uploads + preset tracks)
-  const userAudios = (audioAssets || []).filter(a => a.type === 'audio' || a.category === 'music' || a.category === 'sfx');
-  const availableBgmList = [
-    { id: '', name: 'No Background Music (Disabled)', url: '' },
-    ...DEFAULT_BGM_TRACKS.filter(t => t.url),
-    ...userAudios.map(a => ({ id: a.id.toString(), name: a.name || 'Audio Track', url: a.url }))
-  ];
+  const playFallbackBeep = () => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = (currentSfxVolume / 100) * 0.2;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5 note
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } catch (err) {}
+  };
 
   return (
     <div className="space-y-8">
@@ -286,22 +306,27 @@ export const GameSettingsForm = ({
               <span className="text-[11px] font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
                 <Music size={14} /> Background Music (BGM)
               </span>
-              {currentBgmTrack && (
+              {currentBgmTrack && !isCurrentTrackLocked && (
                 <button
                   type="button"
                   onClick={toggleBgmAudioPreview}
-                  className="px-3 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 rounded-lg text-[10px] font-black uppercase flex items-center gap-1.5 transition-all shadow-sm"
+                  className="px-3 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 rounded-lg text-[10px] font-black uppercase flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                 >
                   {isPlayingPreview ? <Pause size={11} /> : <Play size={11} className="fill-purple-300" />}
                   <span>{isPlayingPreview ? 'Pause' : 'Preview'}</span>
                 </button>
+              )}
+              {isCurrentTrackLocked && (
+                <span className="px-2.5 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-md text-[10px] font-bold flex items-center gap-1">
+                  <Lock size={10} /> Locked
+                </span>
               )}
             </div>
 
             {/* Track Selector Dropdown */}
             <div>
               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                Selected Music Track
+                Selected Music Track (From My Vault)
               </label>
               <div className="relative">
                 <select
@@ -309,6 +334,11 @@ export const GameSettingsForm = ({
                   onChange={(e) => handleBgmSelect(e.target.value)}
                   className="w-full bg-[#151a23] border border-slate-700/80 rounded-xl text-white text-xs font-bold px-4 py-3 outline-none focus:border-purple-500/60 transition-colors cursor-pointer appearance-none"
                 >
+                  {isCurrentTrackLocked && (
+                    <option value={currentBgmTrack} disabled className="bg-[#11141e] text-amber-400">
+                      🔒 [Locked Sound - Not in Vault] ({currentBgmTrack.split('/').pop()})
+                    </option>
+                  )}
                   {availableBgmList.map((track, idx) => (
                     <option key={`${track.id}_${idx}`} value={track.url} className="bg-[#11141e] text-white">
                       {track.name}
@@ -319,6 +349,48 @@ export const GameSettingsForm = ({
                   ▼
                 </div>
               </div>
+
+              {/* Locked Warning Message if previous/foreign track was locked */}
+              {isCurrentTrackLocked && (
+                <div className="flex items-start gap-2.5 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-[11px] font-medium mt-2">
+                  <AlertTriangle size={15} className="text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-amber-300">Locked Sound Detected</p>
+                    <p className="text-[10px] text-slate-300 mt-0.5 leading-relaxed">
+                      This audio track is not in your Vault. You must purchase/unlock it from the{' '}
+                      <a href="/assets" className="text-amber-400 hover:text-amber-200 font-bold underline inline-flex items-center gap-0.5">
+                        Engine Store <ExternalLink size={9} />
+                      </a>{' '}
+                      before using it, or choose an unlocked sound from your Vault above.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Vault status or shortcut to Asset Store */}
+              {vaultAudios.length === 0 ? (
+                <div className="mt-2.5 p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Music size={13} className="text-purple-400 shrink-0" />
+                    <span className="text-[10px] text-slate-300">
+                      No audio tracks in your Vault yet.
+                    </span>
+                  </div>
+                  <a 
+                    href="/assets" 
+                    className="text-[10px] font-black uppercase text-purple-400 hover:text-purple-300 underline underline-offset-2 flex items-center gap-1 shrink-0"
+                  >
+                    Asset Store <ExternalLink size={10} />
+                  </a>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium px-1 mt-2">
+                  <span>Showing {vaultAudios.length} unlocked sound{vaultAudios.length > 1 ? 's' : ''} from your Vault</span>
+                  <a href="/assets" className="text-purple-400 hover:text-purple-300 hover:underline flex items-center gap-1 font-bold">
+                    Asset Store <ExternalLink size={10} />
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* BGM Volume Slider */}

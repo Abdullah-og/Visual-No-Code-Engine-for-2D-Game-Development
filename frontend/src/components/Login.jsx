@@ -54,7 +54,7 @@ const Login = ({ setUser }) => {
   };
 
   const handleGoogleLogin = () => {
-    window.open('http://localhost:4000/auth/google', '_blank', 'width=500,height=600');
+    window.open('http://localhost:4000/auth/google?prompt=select_account', '_blank', 'width=500,height=600');
     const handler = (e) => {
       if (e.origin !== 'http://localhost:4000') return;
       window.removeEventListener('message', handler);

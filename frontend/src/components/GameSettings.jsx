@@ -32,7 +32,8 @@ const GameSettings = ({ user }) => {
   const [messageType, setMessageType] = useState('success');
 
   useEffect(() => {
-    if (user?.id) {
+    const uid = user?.id || user?.userId;
+    if (uid) {
       loadUserProjects();
       loadUserAudios();
     }
@@ -40,7 +41,9 @@ const GameSettings = ({ user }) => {
 
   const loadUserAudios = async () => {
     try {
-      const res = await fetch(`http://localhost:4000/assets/user/${user.id}`);
+      const uid = user?.id || user?.userId;
+      if (!uid) return;
+      const res = await fetch(`http://localhost:4000/assets/user/${uid}`);
       if (res.ok) {
         const data = await res.json();
         setAudioAssets(data || []);

@@ -59,10 +59,16 @@ const ProjectSettings = () => {
       }
       setSettings(initialSettings);
 
-      // Load user audio assets for BGM selection
-      if (data.userId) {
+      // Load user audio assets for BGM selection from Vault
+      const targetUserId = data.userId || data.user_id || (() => {
         try {
-          const audioRes = await fetch(`http://localhost:4000/assets/user/${data.userId}`);
+          const u = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user'));
+          return u?.id || u?.userId;
+        } catch (e) { return null; }
+      })();
+      if (targetUserId) {
+        try {
+          const audioRes = await fetch(`http://localhost:4000/assets/user/${targetUserId}`);
           if (audioRes.ok) {
             const aData = await audioRes.json();
             setAudioAssets(aData || []);

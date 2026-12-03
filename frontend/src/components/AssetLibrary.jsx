@@ -26,7 +26,9 @@ const PREMIUM_ASSETS = [
   { id: 'p3', name: 'Plasma Gun', type: 'audio', category: 'sfx', price: 50, url: 'http://localhost:4000/uploads/laser-gun-shot.mp3', size: '300 KB', creator: 'SciFiFX', rating: 4.7, downloads: '3.1k' },
   { id: 'p4', name: 'Pixel Samurai', type: 'image', category: 'character', price: 200, url: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=200&auto=format&fit=crop', size: '1.2 MB', creator: 'PixelNinja', rating: 4.8, downloads: '5.6k', badge: 'Featured' },
   { id: 'p5', name: 'Space Nebula', type: 'image', category: 'background', price: 100, url: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=200&auto=format&fit=crop', size: '3.1 MB', creator: 'AstroArt', rating: 4.6, downloads: '2.2k' },
-  { id: 'p6', name: 'Jump SFX', type: 'audio', category: 'sfx', price: 20, url: 'http://localhost:4000/uploads/cartoon-jump.mp3', size: '100 KB', creator: 'ToonSounds', rating: 4.5, downloads: '1.1k' }
+  { id: 'p6', name: 'Jump SFX', type: 'audio', category: 'sfx', price: 20, url: 'http://localhost:4000/uploads/cartoon-jump.wav', size: '28 KB', creator: 'ToonSounds', rating: 4.5, downloads: '1.1k' },
+  { id: 'p7', name: 'Game Over', type: 'audio', category: 'sfx', price: 30, url: 'http://localhost:4000/uploads/1778322189559-39901673.mp3', size: '66 KB', creator: 'RetroAudio', rating: 4.8, downloads: '2.5k', badge: 'Popular' },
+  { id: 'p8', name: 'Enemy Attack Voice', type: 'audio', category: 'sfx', price: 35, url: 'http://localhost:4000/uploads/1778322184275-956034977.mp3', size: '55 KB', creator: 'MonsterFX', rating: 4.7, downloads: '1.9k' }
 ];
 
 const AssetLibrary = ({ user }) => {
@@ -209,16 +211,21 @@ const AssetLibrary = ({ user }) => {
 
   const handleAudioHoverEnter = (asset) => {
     if (asset.type === 'audio' && asset.url) {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = asset.url;
-        audioRef.current.play().catch(() => { });
-      } else {
-        audioRef.current = new Audio(asset.url);
-        audioRef.current.volume = 0.5;
-        audioRef.current.play().catch(() => { });
+      try {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+          audioRef.current.src = asset.url;
+          audioRef.current.play().catch(() => { });
+        } else {
+          audioRef.current = new Audio(asset.url);
+          audioRef.current.volume = 0.5;
+          audioRef.current.play().catch(() => { });
+        }
+        setPlayingAudioId(asset.id);
+      } catch (err) {
+        console.warn("Audio preview playback prevented:", err);
       }
-      setPlayingAudioId(asset.id);
     }
   };
 

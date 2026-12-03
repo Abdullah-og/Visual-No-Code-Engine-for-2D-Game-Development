@@ -42,21 +42,30 @@ passport.use(new GoogleStrategy({
     if (err) return done(err);
 
     if (results.length > 0) {
-      return done(null, results[0]);
-    }
-
-    db.query(
-      'INSERT INTO users (fullName, email, password, avatar) VALUES (?, ?, ?, ?)',
-      [fullName, email, null, avatar],
-      (err, result) => {
-        if (err) return done(err);
-
-        db.query('SELECT * FROM users WHERE id = ?', [result.insertId], (err2, rows) => {
-          if (err2) return done(err2);
-          return done(null, rows[0]);
+      const existingUser = results[0];
+      const isCustomUploaded = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/');
+      if (avatar && (!existingUser.avatar || !isCustomUploaded)) {
+        db.query('UPDATE users SET avatar = ? WHERE id = ?', [avatar, existingUser.id], (uErr) => {
+          if (!uErr) existingUser.avatar = avatar;
+          return done(null, existingUser);
         });
+      } else {
+        return done(null, existingUser);
       }
-    );
+    } else {
+      db.query(
+        'INSERT INTO users (fullName, email, password, avatar) VALUES (?, ?, ?, ?)',
+        [fullName, email, null, avatar],
+        (err, result) => {
+          if (err) return done(err);
+
+          db.query('SELECT * FROM users WHERE id = ?', [result.insertId], (err2, rows) => {
+            if (err2) return done(err2);
+            return done(null, rows[0]);
+          });
+        }
+      );
+    }
   });
 }));
 
@@ -84,21 +93,30 @@ passport.use(new DiscordStrategy({
     if (err) return done(err);
 
     if (results.length > 0) {
-      return done(null, results[0]);
-    }
-
-    db.query(
-      'INSERT INTO users (fullName, email, password, avatar) VALUES (?, ?, ?, ?)',
-      [fullName, email, null, avatar],
-      (err, result) => {
-        if (err) return done(err);
-
-        db.query('SELECT * FROM users WHERE id = ?', [result.insertId], (err2, rows) => {
-          if (err2) return done(err2);
-          return done(null, rows[0]);
+      const existingUser = results[0];
+      const isCustomUploaded = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/');
+      if (avatar && (!existingUser.avatar || !isCustomUploaded)) {
+        db.query('UPDATE users SET avatar = ? WHERE id = ?', [avatar, existingUser.id], (uErr) => {
+          if (!uErr) existingUser.avatar = avatar;
+          return done(null, existingUser);
         });
+      } else {
+        return done(null, existingUser);
       }
-    );
+    } else {
+      db.query(
+        'INSERT INTO users (fullName, email, password, avatar) VALUES (?, ?, ?, ?)',
+        [fullName, email, null, avatar],
+        (err, result) => {
+          if (err) return done(err);
+
+          db.query('SELECT * FROM users WHERE id = ?', [result.insertId], (err2, rows) => {
+            if (err2) return done(err2);
+            return done(null, rows[0]);
+          });
+        }
+      );
+    }
   });
 }));
 
@@ -163,7 +181,13 @@ function serializeOAuthUser(dbUser, provider) {
 }
 
 // Google
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+router.get('/google', (req, res, next) => {
+  const prompt = req.query.prompt || 'select_account';
+  passport.authenticate('google', { 
+    scope: ['profile', 'email'],
+    prompt: prompt
+  })(req, res, next);
+});
 
 router.get(
   '/google/callback',

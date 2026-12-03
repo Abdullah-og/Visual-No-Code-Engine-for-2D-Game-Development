@@ -4,10 +4,15 @@ import { User, Settings, LogOut, ChevronDown, Home, Sun, Moon } from 'lucide-rea
 
 const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
   const [showDropdown, setShowDropdown] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthPage = ['/login', '/register'].includes(location.pathname);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -100,13 +105,22 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
           <div className="relative" ref={dropdownRef}>
             <button 
               onClick={() => setShowDropdown(!showDropdown)}
-              className="flex items-center gap-2 bg-[#151a23] p-1 pr-3 rounded-full border border-[#1e2538] hover:border-cyan-500/30 transition-all active:scale-95 shadow-inner"
+              className="flex items-center gap-2 bg-[#151a23] p-1 pr-3 rounded-full border border-[#1e2538] hover:border-cyan-500/30 transition-all active:scale-95 shadow-inner cursor-pointer"
             >
-              <img 
-                src={user.avatar || `https://ui-avatars.com/api/?name=${user.fullName || user.email}&background=0D8ABC&color=fff`} 
-                alt="Profile" 
-                className="w-7 h-7 rounded-full border-2 border-cyan-500/50 shadow-sm"
-              />
+              {user.avatar && !avatarError ? (
+                <img 
+                  src={user.avatar} 
+                  alt="Profile" 
+                  referrerPolicy="no-referrer"
+                  crossOrigin="anonymous"
+                  onError={() => setAvatarError(true)}
+                  className="w-7 h-7 rounded-full border-2 border-cyan-500/50 shadow-sm object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full border-2 border-cyan-500/50 bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white text-[11px] font-black shadow-sm shrink-0 uppercase select-none">
+                  {(user.fullName || user.email || 'U').charAt(0).toUpperCase()}
+                </div>
+              )}
               <span className="text-[10px] font-black uppercase tracking-widest text-cyan-400 hidden sm:block">
                 {user.fullName ? user.fullName.split(' ')[0] : user.email.split('@')[0]}
               </span>

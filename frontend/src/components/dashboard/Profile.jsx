@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Sidebar from '../Sidebar';
 import { Camera, User, Mail, Shield, CheckCircle, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -11,9 +11,14 @@ const Profile = ({ user, setUser }) => {
   
   // ✅ ADD THIS LINE HERE
   const [isUploading, setIsUploading] = useState(false); 
+  const [avatarError, setAvatarError] = useState(false);
   
   const [success, setSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar]);
 
   const handleImageClick = () => {
     fileInputRef.current.click();
@@ -42,8 +47,25 @@ const Profile = ({ user, setUser }) => {
       const updatedUser = { ...user, avatar: data.avatarUrl };
       setUser(updatedUser);
       
-      // 2. Update LocalStorage so it stays when you refresh
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+      // 2. Update storage so it stays when you refresh
+      try {
+        const raw = localStorage.getItem('user') || sessionStorage.getItem('user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.user) {
+            parsed.user = updatedUser;
+            if (localStorage.getItem('user')) localStorage.setItem('user', JSON.stringify(parsed));
+            if (sessionStorage.getItem('user')) sessionStorage.setItem('user', JSON.stringify(parsed));
+          } else {
+            if (localStorage.getItem('user')) localStorage.setItem('user', JSON.stringify(updatedUser));
+            if (sessionStorage.getItem('user')) sessionStorage.setItem('user', JSON.stringify(updatedUser));
+          }
+        } else {
+          localStorage.setItem('user', JSON.stringify(updatedUser));
+        }
+      } catch (err) {
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      }
       
       setSuccess(true);
     }
@@ -85,13 +107,22 @@ const Profile = ({ user, setUser }) => {
               <div className="relative -mt-16 mb-8 inline-block">
                 <div 
                   onClick={handleImageClick}
-                  className="w-32 h-32 rounded-[2rem] border-4 border-[#121622] bg-[#080b13] overflow-hidden cursor-pointer group relative shadow-[0_0_30px_rgba(34,211,238,0.2)] hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] transition-shadow duration-500"
+                  className="w-32 h-32 rounded-[2rem] border-4 border-[#121622] bg-[#080b13] overflow-hidden cursor-pointer group relative shadow-[0_0_30px_rgba(34,211,238,0.2)] hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] transition-shadow duration-500 flex items-center justify-center"
                 >
-                  <img 
-                    src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.fullName || user?.email}&background=080b13&color=22d3ee`} 
-                    alt="Profile" 
-                    className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500"
-                  />
+                  {user?.avatar && !avatarError ? (
+                    <img 
+                      src={user.avatar} 
+                      alt="Profile" 
+                      referrerPolicy="no-referrer"
+                      crossOrigin="anonymous"
+                      onError={() => setAvatarError(true)}
+                      className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-tr from-cyan-600 via-blue-700 to-indigo-900 flex items-center justify-center text-white text-4xl font-black select-none">
+                      {(user?.fullName || user?.email || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-[#080b13]/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
                     <Camera className="text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" size={28} />
                   </div>

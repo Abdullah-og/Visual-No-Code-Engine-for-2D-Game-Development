@@ -119,7 +119,7 @@ const Editor = ({ user }) => {
           try {
             const parsed = typeof data.settings === 'string' ? JSON.parse(data.settings) : data.settings;
             setEditorSettings(prev => ({ ...prev, ...parsed }));
-          } catch (e) {}
+          } catch (e) { }
         }
         localStorage.setItem('lastProjectId', projectId);
         if (data.template_id && templates[data.template_id]) {
@@ -578,7 +578,7 @@ const Editor = ({ user }) => {
                 try {
                   const parsed = typeof project.settings === 'string' ? JSON.parse(project.settings) : project.settings;
                   setEditorSettings(prev => ({ ...prev, ...parsed }));
-                } catch (e) {}
+                } catch (e) { }
               }
               setShowSettingsModal(true);
             }}
@@ -1148,7 +1148,7 @@ const Editor = ({ user }) => {
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Configure Title, Viewport Resolution & Audio Master</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowSettingsModal(false)}
                 className="text-slate-500 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
               >
@@ -1228,3 +1228,4 @@ const Editor = ({ user }) => {
 };
 
 export default Editor;
+dd
