@@ -223,11 +223,11 @@ const Settings = ({ user, setUser }) => {
   };
 
   return (
-    <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans">
       <Sidebar user={user} />
-      <main ref={mainRef} className="flex-1 overflow-y-auto w-full relative py-16 px-4">
+      <main ref={mainRef} className="flex-1 overflow-y-auto w-full relative py-8 sm:py-12 md:py-16 px-4 pb-24 md:pb-16">
         {/* Ambient Dark Neon Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="fixed inset-0 md:left-[80px] md:w-[calc(100%-80px)] z-0 pointer-events-none overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern opacity-40"></div>
           <div className="absolute top-[10%] left-[-10%] w-[1000px] h-[1000px] rounded-full bg-blue-500/10 blur-[150px] animate-slow-spin"></div>
           <div className="absolute bottom-[-10%] right-[10%] w-[800px] h-[800px] rounded-full bg-purple-500/10 blur-[120px] animate-slow-spin" style={{ animationDirection: 'reverse' }}></div>
@@ -237,14 +237,14 @@ const Settings = ({ user, setUser }) => {
         <div className="max-w-2xl mx-auto space-y-8 relative z-10 animate-fade-in-up">
           
           {/* Header */}
-          <div className="flex items-end justify-between">
+          <div className="flex items-end justify-between gap-4">
             <div>
-              <h1 className="text-4xl font-black text-white uppercase italic tracking-tighter drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+              <h1 className="text-2xl sm:text-4xl font-black text-white uppercase italic tracking-tighter drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
                 Manage <span className="text-blue-500 drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]">Account</span>
               </h1>
-              <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mt-2">Personalize your Visual Engine experience</p>
+              <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] mt-2">Personalize your Visual Engine experience</p>
             </div>
-            <div className="hidden sm:block text-[10px] font-bold text-blue-400 uppercase tracking-widest border border-blue-500/30 bg-blue-500/10 px-3 py-1 rounded-full shadow-[inset_0_0_10px_rgba(59,130,246,0.2)]">ID: {user.id}</div>
+            <div className="hidden sm:block text-[10px] font-bold text-blue-400 uppercase tracking-widest border border-blue-500/30 bg-blue-500/10 px-3 py-1 rounded-full shadow-[inset_0_0_10px_rgba(59,130,246,0.2)] shrink-0">ID: {user.id}</div>
           </div>
 
           {/* Status Alerts */}
@@ -252,14 +252,14 @@ const Settings = ({ user, setUser }) => {
             <div className={`p-4 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center gap-3 border animate-in slide-in-from-top-2 ${
               message ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]" : "bg-red-500/10 border-red-500/20 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
             }`}>
-              <AlertCircle size={16} /> {message || error}
+              <AlertCircle size={16} className="shrink-0" /> {message || error}
             </div>
           )}
 
           {/* Main Management Card */}
-          <div className="bg-[#121622]/80 border border-[#1e2538] rounded-[2.5rem] overflow-hidden backdrop-blur-md shadow-2xl">
+          <div className="bg-[#121622]/80 border border-[#1e2538] rounded-3xl sm:rounded-[2.5rem] overflow-hidden backdrop-blur-md shadow-2xl">
             {step === 1 ? (
-              <form onSubmit={handleSaveProfile} className="p-8 space-y-8">
+              <form onSubmit={handleSaveProfile} className="p-5 sm:p-8 space-y-6 sm:space-y-8">
                 {/* Section 1: Basic Info */}
                 <div className="space-y-6">
                   <div className="flex items-center gap-3">
@@ -349,12 +349,12 @@ const Settings = ({ user, setUser }) => {
               </form>
             ) : (
               /* Step 2: OTP Verification UI */
-              <div className="p-12 text-center space-y-8 animate-in slide-in-from-right-4">
+              <div className="p-6 sm:p-12 text-center space-y-6 sm:space-y-8 animate-in slide-in-from-right-4">
                 <div className="space-y-2">
                   <h2 className="text-white font-black uppercase tracking-widest text-lg">Verify Email</h2>
-                  <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">A code was sent to <span className="text-blue-400">{email}</span></p>
+                  <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest break-all">A code was sent to <span className="text-blue-400">{email}</span></p>
                 </div>
-                <div className="flex justify-center gap-3">
+                <div className="flex justify-center gap-2 sm:gap-3">
                   {otp.map((val, idx) => (
                     <input
                       key={idx}
@@ -363,7 +363,7 @@ const Settings = ({ user, setUser }) => {
                       value={val}
                       onChange={(e) => handleOtpChange(e, idx)}
                       ref={(el) => (otpInputs.current[idx] = el)}
-                      className="w-12 h-14 text-center rounded-2xl border border-[#1e2538] bg-[#080b13] text-white text-xl font-black outline-none focus:border-blue-500/50 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all shadow-inner"
+                      className="w-10 h-12 sm:w-12 sm:h-14 text-center rounded-xl sm:rounded-2xl border border-[#1e2538] bg-[#080b13] text-white text-lg sm:text-xl font-black outline-none focus:border-blue-500/50 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all shadow-inner"
                     />
                   ))}
                 </div>
@@ -381,7 +381,7 @@ const Settings = ({ user, setUser }) => {
             )}
           </div>
 
-          <div className="bg-red-500/5 border border-red-500/20 rounded-[2.5rem] p-8 backdrop-blur-md shadow-[0_0_30px_rgba(239,68,68,0.05)] space-y-6">
+          <div className="bg-red-500/5 border border-red-500/20 rounded-3xl sm:rounded-[2.5rem] p-5 sm:p-8 backdrop-blur-md shadow-[0_0_30px_rgba(239,68,68,0.05)] space-y-6">
             <div className="flex items-center gap-4">
               <div className="p-3 bg-red-500/10 rounded-2xl border border-red-500/30 text-red-500 shadow-[inset_0_0_10px_rgba(239,68,68,0.2)]">
                 <ShieldAlert size={20} />

@@ -36,7 +36,7 @@ const DraggablePaletteItem = ({ id, item }) => {
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`p-3 rounded-xl border flex items-center gap-3 cursor-grab active:cursor-grabbing transition-all hover:scale-105 duration-200 ${isDragging
+      className={`p-3 rounded-xl border flex items-center gap-3 cursor-grab active:cursor-grabbing transition-all hover:scale-105 duration-200 touch-none ${isDragging
         ? 'border-cyan-500 bg-cyan-500/10 shadow-[0_0_20px_rgba(34,211,238,0.2)] opacity-50 z-50'
         : 'border-[#1e2538] bg-[#121622] hover:border-slate-600 hover:bg-[#1a2033]'
         }`}
@@ -75,6 +75,7 @@ const Editor = ({ user }) => {
   const [showLogicPanel, setShowLogicPanel] = useState(false);
   const [showAudioManager, setShowAudioManager] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showMobilePalette, setShowMobilePalette] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [editorSettings, setEditorSettings] = useState({
     resolution: '800x600',
@@ -556,7 +557,7 @@ const Editor = ({ user }) => {
   const selectedItem = canvasItems.find(i => selectedIds.includes(i.id));
 
   return (
-    <div className="h-screen w-full bg-[#050508] flex flex-col overflow-hidden text-white font-sans relative">
+    <div className="h-[calc(100dvh-57px)] sm:h-[calc(100dvh-69px)] w-full bg-[#050508] flex flex-col overflow-hidden text-white font-sans relative">
 
       {/* Background Ambience */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
@@ -564,12 +565,19 @@ const Editor = ({ user }) => {
         <div className="absolute bottom-[-20%] left-[-10%] w-[600px] h-[600px] bg-blue-500/10 blur-[120px] rounded-full mix-blend-screen animate-pulse-glow" style={{ animationDelay: "2s" }}></div>
       </div>
 
-      <header className="h-16 bg-[#080b13]/80 backdrop-blur-2xl border-b border-[#1e2538] flex items-center justify-between px-6 z-30">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/dashboard')} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors"><ChevronLeft size={18} /></button>
-          <span className="text-xs font-bold tracking-widest uppercase">{project?.project_name || "Synthesizing..."}</span>
+      <header className="min-h-14 sm:h-16 py-2 bg-[#080b13]/80 backdrop-blur-2xl border-b border-[#1e2538] flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 z-30 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <button onClick={() => navigate('/dashboard')} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors shrink-0"><ChevronLeft size={18} /></button>
+          <button
+            onClick={() => setShowMobilePalette(!showMobilePalette)}
+            className="md:hidden p-2 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 rounded-xl transition-colors shrink-0"
+            title="Toggle Scene Graph & Entity Palette"
+          >
+            <Layers size={16} />
+          </button>
+          <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase truncate max-w-[110px] sm:max-w-[200px] md:max-w-xs">{project?.project_name || "Synthesizing..."}</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-3">
           <button
             onClick={() => {
               setEditorProjectName(project?.project_name || '');
@@ -582,48 +590,56 @@ const Editor = ({ user }) => {
               }
               setShowSettingsModal(true);
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] hover:border-blue-500/40 text-blue-400 rounded-xl text-[10px] font-black uppercase transition-colors"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] hover:border-blue-500/40 text-blue-400 rounded-xl text-[10px] font-black uppercase transition-colors"
             title="Configure Game Title, Resolution, BGM & SFX"
           >
-            <Sliders size={14} /> Game Settings
+            <Sliders size={14} /> <span className="hidden sm:inline">Game Settings</span>
           </button>
           <button onClick={() => {
             if (window.editorFetchAssets) window.editorFetchAssets();
             setShowAudioManager(true);
-          }} className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-cyan-400 rounded-xl text-[10px] font-black uppercase transition-colors">
-            <Volume2 size={14} /> Audio Engine
+          }} className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-cyan-400 rounded-xl text-[10px] font-black uppercase transition-colors" title="Audio Engine">
+            <Volume2 size={14} /> <span className="hidden sm:inline">Audio Engine</span>
           </button>
           <button
             onClick={() => setShowLogicPanel(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-purple-400 rounded-xl text-[10px] font-black uppercase transition-colors"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 bg-[#121622] hover:bg-[#1a2033] border border-[#1e2538] text-purple-400 rounded-xl text-[10px] font-black uppercase transition-colors"
             title="Configure NPC Behaviors, AI Rules & Logic Matrix"
           >
-            <Bot size={14} /> AI & Logic
+            <Bot size={14} /> <span className="hidden sm:inline">AI & Logic</span>
           </button>
-          <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[10px] font-black uppercase transition-colors">
-            <Save size={14} /> Save
+          <button onClick={handleSave} className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-[10px] font-black uppercase transition-colors" title="Save Project">
+            <Save size={14} /> <span className="hidden sm:inline">Save</span>
           </button>
           <button
             onClick={handleExecuteRender}
             title="One-Click Play Test Simulation (Ctrl + Enter / F5)"
-            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-black rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 group"
+            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-black rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20 active:scale-95 group"
           >
             <Play size={13} className="fill-black group-hover:scale-110 transition-transform" />
-            <span>Play Test</span>
-            <span className="text-[8px] bg-black/20 text-black/80 px-1.5 py-0.5 rounded font-mono font-bold border border-black/10">Ctrl+↵</span>
+            <span>Play<span className="hidden sm:inline"> Test</span></span>
+            <span className="hidden lg:inline text-[8px] bg-black/20 text-black/80 px-1.5 py-0.5 rounded font-mono font-bold border border-black/10">Ctrl+↵</span>
           </button>
         </div>
       </header>
 
-      <div className="flex-1 flex overflow-hidden z-10">
+      <div className="flex-1 flex overflow-hidden z-10 relative">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={(e) => setActiveDrag({ id: e.active.id })}
           onDragEnd={handleDragEnd}
         >
+          {/* Mobile Palette Backdrop */}
+          {showMobilePalette && (
+            <div
+              onClick={() => setShowMobilePalette(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+            />
+          )}
+
           {/* LEFT PANEL */}
-          <aside className="w-72 bg-[#080b13]/80 backdrop-blur-2xl border-r border-[#1e2538] flex flex-col relative">
+          <aside className={`fixed md:static inset-y-0 left-0 z-40 w-72 md:w-64 lg:w-72 shrink-0 bg-[#080b13]/95 md:bg-[#080b13]/80 backdrop-blur-2xl border-r border-[#1e2538] flex flex-col transition-transform duration-300 md:translate-x-0 ${showMobilePalette ? 'translate-x-0' : '-translate-x-full'}`}>
             {/* SCENES MENU */}
             <div className="p-5 border-b border-[#1e2538] shrink-0">
               <div className="flex items-center justify-between mb-4">
@@ -636,6 +652,9 @@ const Editor = ({ user }) => {
                   </button>
                   <button onClick={handleAddScene} className="text-cyan-500/70 hover:text-cyan-400 p-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-md transition border border-cyan-500/20" title="Add Scene">
                     <ListPlus size={14} />
+                  </button>
+                  <button onClick={() => setShowMobilePalette(false)} className="md:hidden text-slate-400 hover:text-white p-1.5 bg-white/5 rounded-md border border-white/10" title="Close Palette">
+                    <X size={14} />
                   </button>
                 </div>
               </div>
@@ -721,12 +740,12 @@ const Editor = ({ user }) => {
           </aside>
 
           {/* CANVAS */}
-          <main className="flex-1 relative flex items-center justify-center bg-[#050508] overflow-hidden" id="editor-container" onClick={() => setSelectedIds([])}>
+          <main className="flex-1 relative flex overflow-auto p-4 sm:p-8 bg-[#050508] custom-scrollbar" id="editor-container" onClick={() => setSelectedIds([])}>
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none mix-blend-screen"
               style={{ backgroundImage: `linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)`, backgroundSize: `${GRID_SIZE}px ${GRID_SIZE}px` }} />
 
             {/* Top Canvas Bar: Active Scene Name & Clear Canvas */}
-            <div className="absolute top-4 left-6 right-6 flex items-center justify-between pointer-events-none z-10">
+            <div className="fixed md:absolute top-[118px] md:top-4 left-4 right-4 sm:left-6 sm:right-6 flex items-center justify-between pointer-events-none z-10">
               <div className="flex items-center gap-2 px-3 py-1.5 bg-[#080b14]/90 backdrop-blur-md border border-[#1e2538] rounded-xl text-slate-300 font-mono text-[11px] pointer-events-auto shadow-lg shadow-black/40">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
 
@@ -748,7 +767,7 @@ const Editor = ({ user }) => {
             <div
               id="editor-canvas"
               ref={(node) => { canvasRef.current = node; setCanvasDropRef(node); }}
-              className="w-[800px] h-[600px] bg-[#080b14] border-2 border-[#1e2538] relative shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden"
+              className="w-[800px] h-[600px] shrink-0 m-auto bg-[#080b14] border-2 border-[#1e2538] relative shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden"
               style={{
                 backgroundImage: 'radial-gradient(circle, #1e2538 1px, transparent 1px)',
                 backgroundSize: '20px 20px'
@@ -878,8 +897,8 @@ const Editor = ({ user }) => {
 
       {/* Audio Manager Overlay */}
       {showAudioManager && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-[#0b0f19] border border-cyan-500/30 rounded-3xl w-full max-w-md p-8 shadow-[0_0_50px_rgba(34,211,238,0.2)] relative overflow-hidden">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#0b0f19] border border-cyan-500/30 rounded-3xl w-full max-w-md p-5 sm:p-8 shadow-[0_0_50px_rgba(34,211,238,0.2)] relative overflow-hidden">
             <div className="absolute top-[-50px] left-[-50px] w-32 h-32 bg-cyan-500/20 blur-[50px] rounded-full pointer-events-none"></div>
 
             <div className="flex justify-between items-center mb-8 relative z-10">
@@ -959,11 +978,11 @@ const Editor = ({ user }) => {
 
       {/* ASSET PICKER MODAL */}
       {pickerType && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#050508]/90 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-4xl bg-[#0b0f19] border border-[#1e2538] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col h-[80vh]">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-[#050508]/90 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-4xl bg-[#0b0f19] border border-[#1e2538] rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col h-[88vh] sm:h-[80vh]">
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-[#1e2538] shrink-0">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#1e2538] shrink-0">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center">
                   {pickerType === 'image' ? <Layers size={20} className="text-fuchsia-400" /> : <Music size={20} className="text-fuchsia-400" />}
@@ -1064,11 +1083,11 @@ const Editor = ({ user }) => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-[#1e2538] bg-[#121622] flex justify-between items-center shrink-0">
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+            <div className="p-4 sm:p-6 border-t border-[#1e2538] bg-[#121622] flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0">
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-center sm:text-left">
                 Missing something? Upload directly to <button onClick={() => navigate('/assets')} className="text-fuchsia-400 hover:underline">Asset Vault</button>
               </p>
-              <button onClick={() => { setPickerType(null); if (pickerType === 'audio') setShowAudioManager(true); }} className="px-6 py-3 border border-[#1e2538] text-slate-400 hover:text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:bg-white/5 transition-colors">
+              <button onClick={() => { setPickerType(null); if (pickerType === 'audio') setShowAudioManager(true); }} className="w-full sm:w-auto px-6 py-3 border border-[#1e2538] text-slate-400 hover:text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:bg-white/5 transition-colors">
                 Cancel
               </button>
             </div>
@@ -1079,8 +1098,8 @@ const Editor = ({ user }) => {
 
       {/* NODE INSPECTOR MODAL */}
       {editingNodeId && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] flex items-center justify-center animate-in fade-in duration-200">
-          <div className="bg-[#080b13] border border-[#1e2538] p-6 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] w-[320px]">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[#080b13] border border-[#1e2538] p-6 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] w-full max-w-[320px]">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-white font-black uppercase tracking-widest text-xs flex items-center gap-2">
                 <Settings2 size={14} className="text-cyan-400" /> Inspect Entity
@@ -1136,19 +1155,19 @@ const Editor = ({ user }) => {
 
       {/* GAME SETTINGS MODAL */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#0b0f19] border border-[#1e2538] rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-6 border-b border-[#1e2538] flex justify-between items-center bg-[#0d121f]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-[#0b0f19] border border-[#1e2538] rounded-2xl sm:rounded-3xl max-w-4xl w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-[#1e2538] flex justify-between items-center bg-[#0d121f]">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
                   <Sliders size={20} />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-white uppercase tracking-tight">Game Customization Settings</h2>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Configure Title, Viewport Resolution & Audio Master</p>
+                  <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight">Game Customization Settings</h2>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider hidden sm:block">Configure Title, Viewport Resolution & Audio Master</p>
                 </div>
               </div>
-              <button
+              <button 
                 onClick={() => setShowSettingsModal(false)}
                 className="text-slate-500 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
               >
@@ -1156,7 +1175,7 @@ const Editor = ({ user }) => {
               </button>
             </div>
 
-            <div className="p-7 overflow-y-auto flex-1">
+            <div className="p-4 sm:p-7 overflow-y-auto flex-1">
               <GameSettingsForm
                 projectName={editorProjectName}
                 setProjectName={setEditorProjectName}
@@ -1168,15 +1187,15 @@ const Editor = ({ user }) => {
               />
             </div>
 
-            <div className="p-5 border-t border-[#1e2538] bg-[#0d121f] flex justify-between items-center shrink-0">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="p-4 sm:p-5 border-t border-[#1e2538] bg-[#0d121f] flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center sm:text-left">
                 Changes apply immediately to Play Test
               </span>
-              <div className="flex gap-3">
+              <div className="flex gap-3 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(false)}
-                  className="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-black uppercase tracking-wider hover:bg-white/5 transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-black uppercase tracking-wider hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1213,7 +1232,7 @@ const Editor = ({ user }) => {
                       setSavingSettings(false);
                     }
                   }}
-                  className="px-7 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-400 hover:to-cyan-300 text-black text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 cursor-pointer disabled:opacity-50"
+                  className="flex-1 sm:flex-initial px-7 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-400 hover:to-cyan-300 text-black text-xs font-black uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 cursor-pointer disabled:opacity-50"
                 >
                   {savingSettings ? 'Saving...' : 'Apply & Save'}
                 </button>

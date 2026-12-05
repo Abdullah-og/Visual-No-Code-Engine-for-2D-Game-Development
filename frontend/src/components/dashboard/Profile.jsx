@@ -76,12 +76,12 @@ const Profile = ({ user, setUser }) => {
   }
 };
   return (
-    <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans">
       <Sidebar user={user} />
       
-      <main className="flex-1 overflow-y-auto w-full relative p-8 md:p-12">
+      <main className="flex-1 overflow-y-auto w-full relative p-4 sm:p-8 md:p-12 pb-24 md:pb-12">
         {/* Ambient Dark Neon Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ width: 'calc(100% - 80px)', left: '80px' }}>
+        <div className="fixed inset-0 md:left-[80px] md:w-[calc(100%-80px)] z-0 pointer-events-none overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern opacity-40"></div>
           <div className="absolute top-[10%] right-[10%] w-[1000px] h-[1000px] rounded-full bg-cyan-500/20 blur-[150px] animate-slow-spin"></div>
           <div className="absolute bottom-[-10%] left-[20%] w-[800px] h-[800px] rounded-full bg-purple-500/10 blur-[120px] animate-slow-spin" style={{ animationDirection: 'reverse' }}></div>
@@ -89,25 +89,25 @@ const Profile = ({ user, setUser }) => {
         </div>
 
         <div className="max-w-4xl mx-auto relative z-10 animate-fade-in-up">
-          <header className="mb-10">
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+          <header className="mb-8 sm:mb-10">
+            <h1 className="text-3xl sm:text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
               User <span className="text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]">Identity</span>
             </h1>
-            <p className="text-slate-400 font-bold mt-2 uppercase text-[10px] tracking-[0.25em]">
+            <p className="text-slate-400 font-bold mt-2 uppercase text-[10px] tracking-[0.2em] sm:tracking-[0.25em]">
               Manage your engine credentials and visual presence
             </p>
           </header>
 
-          <div className="bg-[#121622]/80 backdrop-blur-md rounded-[2.5rem] shadow-2xl border border-[#1e2538] overflow-hidden">
+          <div className="bg-[#121622]/80 backdrop-blur-md rounded-3xl sm:rounded-[2.5rem] shadow-2xl border border-[#1e2538] overflow-hidden">
             {/* Header / Banner */}
-            <div className="h-32 bg-gradient-to-r from-[#080b13] via-blue-900/40 to-cyan-900/40 relative border-b border-[#1e2538]" />
+            <div className="h-24 sm:h-32 bg-gradient-to-r from-[#080b13] via-blue-900/40 to-cyan-900/40 relative border-b border-[#1e2538]" />
 
-            <div className="px-10 pb-10">
+            <div className="px-5 sm:px-10 pb-8 sm:pb-10">
               {/* Profile Picture Section */}
-              <div className="relative -mt-16 mb-8 inline-block">
+              <div className="relative -mt-12 sm:-mt-16 mb-6 sm:mb-8 inline-block">
                 <div 
                   onClick={handleImageClick}
-                  className="w-32 h-32 rounded-[2rem] border-4 border-[#121622] bg-[#080b13] overflow-hidden cursor-pointer group relative shadow-[0_0_30px_rgba(34,211,238,0.2)] hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] transition-shadow duration-500 flex items-center justify-center"
+                  className="w-24 h-24 sm:w-32 sm:h-32 rounded-3xl sm:rounded-[2rem] border-4 border-[#121622] bg-[#080b13] overflow-hidden cursor-pointer group relative shadow-[0_0_30px_rgba(34,211,238,0.2)] hover:shadow-[0_0_50px_rgba(34,211,238,0.4)] transition-shadow duration-500 flex items-center justify-center"
                 >
                   {user?.avatar && !avatarError ? (
                     <img 
@@ -174,7 +174,7 @@ const Profile = ({ user, setUser }) => {
               </div>
 
               {/* Footer Actions */}
-              <div className="mt-12 pt-8 border-t border-[#1e2538] flex items-center justify-between">
+              <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-[#1e2538] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   {isUploading && (
                     <div className="flex items-center gap-2 text-cyan-400 font-bold text-[11px] uppercase tracking-widest animate-pulse drop-shadow-[0_0_5px_currentColor]">
@@ -188,7 +188,7 @@ const Profile = ({ user, setUser }) => {
                   )}
                 </div>
 
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">
                     Identity Management
                   </p>

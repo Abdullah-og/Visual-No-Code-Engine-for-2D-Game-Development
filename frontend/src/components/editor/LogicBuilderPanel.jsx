@@ -274,22 +274,21 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 animate-in fade-in duration-200 p-8 pointer-events-auto backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 animate-in fade-in duration-200 p-2 sm:p-4 md:p-8 pointer-events-auto backdrop-blur-[2px]">
 
-      <div className="w-full max-w-6xl h-[85vh] bg-slate-900 rounded-3xl border border-slate-700 shadow-2xl flex overflow-hidden relative">
+      <div className="w-full max-w-6xl h-[92vh] sm:h-[85vh] bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-700 shadow-2xl flex flex-col md:flex-row overflow-hidden relative">
 
         {/* LEFT COLUMN: Entity List */}
-        <div className="w-[30%] border-r border-slate-700 flex flex-col bg-slate-800">
-          <div className="p-5 border-b border-slate-700">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-white font-black uppercase tracking-widest text-[11px] flex items-center gap-2">
-                  <Layers size={14} className="text-cyan-400" /> Entities
-                </h3>
-              </div>
-            </div>
+        <div className="w-full md:w-[30%] max-h-[170px] md:max-h-none border-b md:border-b-0 md:border-r border-slate-700 flex flex-col bg-slate-800 shrink-0">
+          <div className="p-3 sm:p-5 border-b border-slate-700 flex items-center justify-between">
+            <h3 className="text-white font-black uppercase tracking-widest text-[11px] flex items-center gap-2">
+              <Layers size={14} className="text-cyan-400" /> Entities
+            </h3>
+            <button onClick={onClose} className="md:hidden p-1.5 bg-slate-900 border border-slate-700 hover:bg-red-500/20 hover:text-red-400 text-slate-400 rounded-lg transition-colors">
+              <X size={14} />
+            </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-1 gap-2 custom-scrollbar content-start">
             {configurableItems.length === 0 ? (
               <div className="text-center p-6 border border-dashed border-slate-700 rounded-2xl bg-white/5">
                 <p className="text-[10px] text-slate-400 uppercase tracking-widest font-black">No entities.</p>
@@ -317,13 +316,13 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
         </div>
 
         {/* RIGHT COLUMN: Logic Configuration */}
-        <div className="w-[70%] flex flex-col relative">
-          <button onClick={onClose} className="absolute top-4 right-4 p-2 bg-slate-800 border border-slate-700 hover:bg-red-500/20 hover:text-red-400 text-slate-400 rounded-xl transition-colors z-10">
+        <div className="w-full md:w-[70%] flex-1 min-h-0 flex flex-col relative">
+          <button onClick={onClose} className="hidden md:block absolute top-4 right-4 p-2 bg-slate-800 border border-slate-700 hover:bg-red-500/20 hover:text-red-400 text-slate-400 rounded-xl transition-colors z-10">
             <X size={14} />
           </button>
 
           {selectedItem ? (
-            <div className="flex-1 overflow-y-auto p-6 flex flex-col custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col custom-scrollbar">
               <div className="mb-6 mt-2">
                 <h3 className="text-white font-black text-lg uppercase tracking-tighter text-cyan-400">
                   {(selectedItem.content ? JSON.parse(selectedItem.content).customName : null) || selectedItem.type} Logic
@@ -337,7 +336,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                 <h4 className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] mb-4 border-b border-slate-700 pb-2 flex items-center gap-2">
                   <Settings2 size={12} className="text-emerald-400" /> Physical Properties
                 </h4>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Camera Follow</span>
                     <input
@@ -404,7 +403,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                       className="w-16 bg-slate-900 border border-slate-700 text-cyan-400 text-[10px] p-1 rounded font-bold outline-none text-right"
                     />
                   </div>
-                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between col-span-2">
+                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between sm:col-span-2">
                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Jump Force</span>
                     <div className="flex items-center gap-2">
                       <input
@@ -429,7 +428,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                 <h4 className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] mb-4 border-b border-slate-700 pb-2 flex items-center gap-2">
                   <Bot size={12} className="text-purple-400" /> AI Behavior & Intelligence
                 </h4>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
                     <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">AI Mode</span>
                     <select
@@ -500,7 +499,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                 <h4 className="text-[10px] text-slate-300 font-black uppercase tracking-[0.2em] mb-4 border-b border-slate-700 pb-2 flex items-center gap-2">
                   <MoveUp size={12} className="text-cyan-400" /> Input Matrix
                 </h4>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   {[
                     { key: 'Space', icon: <div className="text-[8px] font-bold">SPACE</div>, label: 'Spacebar' },
                     { key: 'ArrowUp', icon: <MoveUp size={14} />, label: 'Up' },
@@ -544,7 +543,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                     </div>
                   ) : (
                     interactions.map((rule, idx) => (
-                      <div key={idx} className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex items-center gap-3 relative group">
+                      <div key={idx} className="bg-slate-800 border border-slate-700 p-3 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-3 relative group">
 
                         <div className="flex-1 flex flex-col gap-2">
                           <div className="flex-1 flex items-center gap-2 bg-slate-900 border border-slate-700 p-2 rounded-lg">
@@ -564,7 +563,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
                           </div>
                         </div>
 
-                        <MoveRight size={14} className="text-slate-600 shrink-0" />
+                        <MoveRight size={14} className="text-slate-600 shrink-0 rotate-90 sm:rotate-0 self-center" />
 
                         <div className="flex-1 flex flex-col gap-2">
                           <div className="flex-1 flex items-center gap-2 bg-slate-900 border border-fuchsia-500/30 p-2 rounded-lg">
@@ -596,7 +595,7 @@ export const LogicBuilderPanel = ({ canvasItems, setCanvasItems, audioAssets = [
 
                         <button
                           onClick={() => handleRemoveInteraction(idx)}
-                          className="w-8 h-8 shrink-0 bg-red-500/10 hover:bg-red-500 border border-red-500/30 rounded-lg flex items-center justify-center text-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                          className="w-8 h-8 shrink-0 bg-red-500/10 hover:bg-red-500 border border-red-500/30 rounded-lg flex items-center justify-center text-red-500 hover:text-white transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 self-end sm:self-center"
                         >
                           <Trash2 size={12} />
                         </button>

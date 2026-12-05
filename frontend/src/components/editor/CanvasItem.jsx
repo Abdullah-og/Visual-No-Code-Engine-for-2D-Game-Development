@@ -94,7 +94,7 @@ export const CanvasItem = ({ id, type, x, y, width, height, rotation = 0, conten
           e.stopPropagation();
           if (typeof onDoubleClick === 'function') onDoubleClick(id);
         }}
-        className="absolute inset-0 cursor-move z-10 hover:bg-white/5 transition-colors rounded-lg"
+        className="absolute inset-0 cursor-move z-10 hover:bg-white/5 transition-colors rounded-lg touch-none"
       />
 
       <div className="relative z-20 pointer-events-none w-full h-full flex items-center justify-center overflow-hidden rounded-lg">

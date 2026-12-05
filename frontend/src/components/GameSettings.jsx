@@ -130,10 +130,10 @@ const GameSettings = ({ user }) => {
   };
 
   return (
-    <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans text-white">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans text-white">
       <Sidebar user={user} />
 
-      <main className="flex-1 overflow-y-auto p-8 md:p-12 relative">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-8 md:p-12 pb-24 md:pb-12 relative">
         {/* Ambient Glows */}
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none"></div>
         <div className="absolute bottom-0 left-[20%] w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[140px] pointer-events-none"></div>
@@ -166,10 +166,10 @@ const GameSettings = ({ user }) => {
             </div>
 
             {currentProject && (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
                 <button
                   onClick={() => navigate(`/editor/${currentProject.id}`)}
-                  className="px-5 py-3.5 bg-[#151a23] hover:bg-[#1f2636] border border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
+                  className="flex-1 sm:flex-initial justify-center px-4 sm:px-5 py-3 sm:py-3.5 bg-[#151a23] hover:bg-[#1f2636] border border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <Play size={14} className="text-cyan-400 fill-cyan-400" />
                   <span>Launch Editor</span>
@@ -178,7 +178,7 @@ const GameSettings = ({ user }) => {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-7 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-black uppercase tracking-wider text-xs rounded-xl transition-all shadow-lg shadow-cyan-500/20 active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="flex-1 sm:flex-initial justify-center px-5 sm:px-7 py-3 sm:py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-black uppercase tracking-wider text-xs rounded-xl transition-all shadow-lg shadow-cyan-500/20 active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Save size={16} />
                   <span>{saving ? 'Syncing...' : 'Save Settings'}</span>
@@ -211,8 +211,8 @@ const GameSettings = ({ user }) => {
           ) : (
             <div className="space-y-8">
               {/* Project Picker Bar */}
-              <div className="bg-[#11141e] p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
-                <div className="flex items-center gap-3">
+              <div className="bg-[#11141e] p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-lg">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                     Active Game Target:
                   </span>
@@ -223,7 +223,7 @@ const GameSettings = ({ user }) => {
                         const proj = projects.find(p => p.id.toString() === e.target.value.toString());
                         if (proj) selectProject(proj);
                       }}
-                      className="bg-[#151a23] border border-cyan-500/40 text-cyan-400 font-bold text-xs py-2 px-4 pr-8 rounded-xl outline-none cursor-pointer appearance-none shadow-sm"
+                      className="w-full sm:w-auto bg-[#151a23] border border-cyan-500/40 text-cyan-400 font-bold text-xs py-2 px-4 pr-8 rounded-xl outline-none cursor-pointer appearance-none shadow-sm"
                     >
                       {projects.map((p) => (
                         <option key={p.id} value={p.id} className="bg-[#11141e] text-white">

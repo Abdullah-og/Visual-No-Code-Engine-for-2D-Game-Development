@@ -238,24 +238,24 @@ const AssetLibrary = ({ user }) => {
   };
 
   return (
-    <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans">
       <Sidebar user={user} />
 
-      <main className="flex-1 overflow-y-auto w-full relative">
+      <main className="flex-1 overflow-y-auto w-full relative pb-24 md:pb-0">
         {/* Ambient Dark Neon Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ width: 'calc(100% - 80px)', left: '80px' }}>
+        <div className="fixed inset-0 md:left-[80px] md:w-[calc(100%-80px)] z-0 pointer-events-none overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern opacity-40"></div>
           <div className="absolute top-[10%] left-[10%] w-[800px] h-[800px] rounded-full bg-blue-500/10 blur-[150px] animate-slow-spin"></div>
           <div className="absolute bottom-[20%] right-[10%] w-[600px] h-[600px] rounded-full bg-fuchsia-500/10 blur-[120px] animate-slow-spin" style={{ animationDirection: 'reverse' }}></div>
           <div className="absolute inset-0 bg-blue-950/20 mix-blend-screen"></div>
         </div>
 
-        <div className="p-6 md:p-10 max-w-7xl mx-auto relative z-10 animate-fade-in-up">
+        <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto relative z-10 animate-fade-in-up">
 
           {/* Header & Wallet */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 border-b border-[#1e2538] pb-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5 sm:gap-6 mb-8 sm:mb-10 border-b border-[#1e2538] pb-6 sm:pb-8">
             <div>
-              <h1 className="text-3xl font-black uppercase italic tracking-tighter text-white flex items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tighter text-white flex items-center gap-3">
                 Visual <span className="text-blue-500 drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]">Economy</span>
               </h1>
               <p className="text-slate-400 font-bold mt-1 uppercase text-[10px] tracking-[0.2em]">
@@ -264,7 +264,7 @@ const AssetLibrary = ({ user }) => {
             </div>
 
             {/* Wallet UI */}
-            <div className="flex items-center gap-4 bg-[#121622]/80 backdrop-blur-xl border border-yellow-500/30 p-4 rounded-2xl shadow-[0_0_30px_rgba(234,179,8,0.1)] hover:shadow-[0_0_40px_rgba(234,179,8,0.2)] transition-all">
+            <div className="flex items-center gap-4 bg-[#121622]/80 backdrop-blur-xl border border-yellow-500/30 p-3 sm:p-4 rounded-2xl shadow-[0_0_30px_rgba(234,179,8,0.1)] hover:shadow-[0_0_40px_rgba(234,179,8,0.2)] transition-all w-full sm:w-auto">
               <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-yellow-600 to-yellow-400 p-0.5 animate-spin-slow">
                 <div className="w-full h-full bg-[#0b0f19] rounded-full flex items-center justify-center">
                   <Coins className="text-yellow-500 drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]" size={24} />
@@ -278,46 +278,46 @@ const AssetLibrary = ({ user }) => {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex gap-4 mb-8">
+          <div className="flex gap-3 sm:gap-4 mb-6 sm:mb-8">
             <button
               onClick={() => setActiveTab('vault')}
-              className={`flex items-center gap-3 px-8 py-4 rounded-xl font-black uppercase tracking-widest text-[11px] transition-all ${activeTab === 'vault' ? 'bg-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.3)] scale-105' : 'bg-[#121622] text-slate-500 border border-[#1e2538] hover:bg-[#1a2033] hover:text-white'}`}
+              className={`flex-1 sm:flex-initial justify-center flex items-center gap-2 sm:gap-3 px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl font-black uppercase tracking-widest text-[10px] sm:text-[11px] transition-all ${activeTab === 'vault' ? 'bg-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.3)] sm:scale-105' : 'bg-[#121622] text-slate-500 border border-[#1e2538] hover:bg-[#1a2033] hover:text-white'}`}
             >
               <Vault size={16} /> My Vault
             </button>
             <button
               onClick={() => setActiveTab('store')}
-              className={`flex items-center gap-3 px-8 py-4 rounded-xl font-black uppercase tracking-widest text-[11px] transition-all ${activeTab === 'store' ? 'bg-fuchsia-600 text-white shadow-[0_10px_20px_rgba(192,38,211,0.3)] scale-105' : 'bg-[#121622] text-slate-500 border border-[#1e2538] hover:bg-[#1a2033] hover:text-white'}`}
+              className={`flex-1 sm:flex-initial justify-center flex items-center gap-2 sm:gap-3 px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl font-black uppercase tracking-widest text-[10px] sm:text-[11px] transition-all ${activeTab === 'store' ? 'bg-fuchsia-600 text-white shadow-[0_10px_20px_rgba(192,38,211,0.3)] sm:scale-105' : 'bg-[#121622] text-slate-500 border border-[#1e2538] hover:bg-[#1a2033] hover:text-white'}`}
             >
               <Store size={16} /> Engine Store
             </button>
           </div>
 
           {/* Toolbar */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-8">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8">
             <div className="relative flex-1 group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-blue-400 transition-colors z-10" size={18} />
               <input
                 type="text"
                 placeholder="Search"
-                className="w-full pl-12 pr-6 py-4 bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] rounded-xl outline-none font-bold text-xs uppercase tracking-widest text-white focus:border-blue-500/50 focus:shadow-[0_0_20px_rgba(59,130,246,0.15)] transition-all shadow-inner relative z-0"
+                className="w-full pl-12 pr-6 py-3.5 sm:py-4 bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] rounded-xl outline-none font-bold text-xs uppercase tracking-widest text-white focus:border-blue-500/50 focus:shadow-[0_0_20px_rgba(59,130,246,0.15)] transition-all shadow-inner relative z-0"
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
 
-            <div className="relative">
+            <div className="relative w-full sm:w-64">
               <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center gap-3 bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] hover:border-blue-500/50 rounded-xl px-6 py-4 outline-none transition-all shadow-inner w-64 justify-between group"
+                className="flex items-center gap-3 bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] hover:border-blue-500/50 rounded-xl px-5 sm:px-6 py-3.5 sm:py-4 outline-none transition-all shadow-inner w-full justify-between group"
               >
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-300 group-hover:text-white transition-colors">
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-300 group-hover:text-white transition-colors truncate">
                   {ASSET_CATEGORIES.find(c => c.id === activeFilter)?.label || 'All Categories'}
                 </span>
-                <ChevronDown size={14} className={`text-slate-500 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`text-slate-500 transition-transform duration-300 shrink-0 ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {isDropdownOpen && (
-                <div className="absolute top-full left-0 mt-2 w-64 bg-[#0b0f19]/95 backdrop-blur-2xl border border-[#1e2538] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="absolute top-full left-0 mt-2 w-full sm:w-64 bg-[#0b0f19]/95 backdrop-blur-2xl border border-[#1e2538] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="max-h-80 overflow-y-auto custom-scrollbar p-2 space-y-1">
                     {ASSET_CATEGORIES.map(cat => (
                       <button
@@ -351,22 +351,22 @@ const AssetLibrary = ({ user }) => {
           </div>
           {/* Featured Hero Store Banner */}
           {activeTab === 'store' && (
-            <div className="mb-10 relative rounded-[2.5rem] overflow-hidden border border-[#1e2538] group cursor-pointer hover:border-blue-500/50 transition-colors duration-500 animate-fade-in-up">
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0b0f19] via-[#0b0f19]/80 to-transparent z-10 pointer-events-none"></div>
+            <div className="mb-8 sm:mb-10 relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden border border-[#1e2538] group cursor-pointer hover:border-blue-500/50 transition-colors duration-500 animate-fade-in-up">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0b0f19] via-[#0b0f19]/85 to-transparent z-10 pointer-events-none"></div>
               <img src={PREMIUM_ASSETS[0].url} alt="Featured" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:scale-105 group-hover:opacity-60 transition-all duration-700" />
 
-              <div className="relative z-20 p-10 md:p-14 flex flex-col justify-end min-h-[350px] w-full md:w-2/3">
-                <div className="flex gap-2 items-center mb-4">
+              <div className="relative z-20 p-6 sm:p-10 md:p-14 flex flex-col justify-end min-h-[250px] sm:min-h-[320px] md:min-h-[350px] w-full md:w-2/3">
+                <div className="flex gap-2 items-center mb-3 sm:mb-4">
                   <span className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/50 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                     <Sparkles size={12} /> Asset of the Week
                   </span>
                 </div>
-                <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter text-white mb-2 drop-shadow-lg">{PREMIUM_ASSETS[0].name}</h2>
-                <p className="text-slate-400 text-sm md:text-base font-bold mb-6 max-w-xl">
+                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tighter text-white mb-2 drop-shadow-lg">{PREMIUM_ASSETS[0].name}</h2>
+                <p className="text-slate-400 text-xs sm:text-sm md:text-base font-bold mb-5 sm:mb-6 max-w-xl">
                   A premium, high-quality asset pack by <span className="text-blue-400">{PREMIUM_ASSETS[0].creator}</span>.
                 </p>
                 <div className="flex gap-4 items-center">
-                  <button onClick={() => handlePurchase(PREMIUM_ASSETS[0])} disabled={isPurchasing} className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:shadow-[0_0_30px_rgba(37,99,235,0.6)] transition-all flex items-center gap-3">
+                  <button onClick={() => handlePurchase(PREMIUM_ASSETS[0])} disabled={isPurchasing} className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black uppercase tracking-widest text-[10px] sm:text-xs px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:shadow-[0_0_30px_rgba(37,99,235,0.6)] transition-all flex items-center gap-2 sm:gap-3">
                     <ShoppingCart size={16} /> Purchase for {PREMIUM_ASSETS[0].price} CC
                   </button>
                 </div>

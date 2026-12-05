@@ -168,7 +168,7 @@ export const GameSettingsForm = ({
     <div className="space-y-8">
       {/* 1. GAME TITLE & IDENTITY SECTION */}
       {setProjectName && (
-        <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+        <section className="bg-[#11141e] p-5 sm:p-7 md:p-9 rounded-2xl sm:rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
           <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
           
           <div className="flex items-center gap-3 border-b border-slate-800 pb-4 mb-6">
@@ -221,10 +221,10 @@ export const GameSettingsForm = ({
       )}
 
       {/* 2. GAME RESOLUTION & DISPLAY SECTION */}
-      <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+      <section className="bg-[#11141e] p-5 sm:p-7 md:p-9 rounded-2xl sm:rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
 
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-500/10 text-blue-400 rounded-xl border border-blue-500/20">
               <Monitor size={18} />
@@ -279,7 +279,7 @@ export const GameSettingsForm = ({
       </section>
 
       {/* 3. AUDIO SYSTEM: BACKGROUND MUSIC & SFX CONTROLS */}
-      <section className="bg-[#11141e] p-7 md:p-9 rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+      <section className="bg-[#11141e] p-5 sm:p-7 md:p-9 rounded-2xl sm:rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
         <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
 
         <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
@@ -298,10 +298,10 @@ export const GameSettingsForm = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 relative z-10">
           
           {/* LEFT: BACKGROUND MUSIC (BGM) */}
-          <div className="space-y-5 bg-[#0f1320] p-6 rounded-2xl border border-slate-800/80">
+          <div className="space-y-5 bg-[#0f1320] p-4 sm:p-6 rounded-2xl border border-slate-800/80 min-w-0">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
                 <Music size={14} /> Background Music (BGM)

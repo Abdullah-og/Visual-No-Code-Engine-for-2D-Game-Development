@@ -6,26 +6,26 @@ const Privacy = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] text-slate-300 py-16 px-6 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#0b0f19] text-slate-300 py-10 sm:py-16 px-4 sm:px-6 relative overflow-hidden font-sans">
       
       {/* Background Glows */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-blue-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[360px] sm:w-[800px] h-[250px] sm:h-[300px] bg-blue-500/10 rounded-full blur-[120px] pointer-events-none"></div>
 
       <div className="max-w-4xl mx-auto relative z-10">
         
         {/* Navigation */}
         <button 
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-500 hover:text-cyan-400 transition-colors font-bold uppercase text-[10px] tracking-widest mb-10 group"
+          className="flex items-center gap-2 text-slate-500 hover:text-cyan-400 transition-colors font-bold uppercase text-[10px] tracking-widest mb-8 sm:mb-10 group"
         >
           <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> Back
         </button>
 
         {/* Header Section */}
-        <div className="border-b border-slate-800 pb-10 mb-12">
+        <div className="border-b border-slate-800 pb-8 sm:pb-10 mb-8 sm:mb-12">
           <div className="flex items-center gap-3 mb-4">
-            <Lock className="text-pink-500" size={32} />
-            <h1 className="text-4xl md:text-5xl font-black uppercase italic tracking-tighter text-white">
+            <Lock className="text-pink-500 shrink-0" size={28} />
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase italic tracking-tighter text-white">
               Privacy <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-violet-500">Protocol</span>
             </h1>
           </div>

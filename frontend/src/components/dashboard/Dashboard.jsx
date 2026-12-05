@@ -200,10 +200,10 @@ const Dashboard = ({ user }) => {
   ];
 
 return (
-  <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans">
+  <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans">
     <Sidebar user={user} />
 
-    <main className="flex-1 overflow-y-auto w-full relative">
+    <main className="flex-1 overflow-y-auto w-full relative pb-24 md:pb-0">
       {toast.visible && (
         <div
           className={`
@@ -254,7 +254,7 @@ return (
       )}
 
       {/* UPDATED BACKGROUND (Templates Style) */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ width: 'calc(100% - 80px)', left: '80px' }}>
+      <div className="fixed inset-0 md:left-[80px] md:w-[calc(100%-80px)] z-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0 bg-grid-pattern opacity-40"></div>
 
         <div className="absolute top-[10%] right-[10%] w-[1000px] h-[1000px] rounded-full bg-cyan-500/20 blur-[150px] animate-slow-spin"></div>
@@ -265,7 +265,7 @@ return (
       </div>
 
       {/* HEADER UPDATED */}
-      <header className="px-6 md:px-10 py-3 border-b border-[#1e2538] flex flex-col md:flex-row md:items-center justify-between sticky top-0 bg-[#0b0f19]/70 backdrop-blur-2xl z-40 gap-4 md:gap-0">
+      <header className="px-4 sm:px-6 md:px-10 py-3 border-b border-[#1e2538] flex flex-col md:flex-row md:items-center justify-between sticky top-0 bg-[#0b0f19]/70 backdrop-blur-2xl z-40 gap-3 md:gap-0">
         <div className="flex items-center gap-3 hidden md:flex">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></div>
@@ -288,33 +288,33 @@ return (
           </div>
         </div>
 
-        <div className="flex items-center gap-5 self-end md:self-auto"></div>
+        <div className="hidden md:flex items-center gap-5 self-end md:self-auto"></div>
       </header>
 
-      <div className="p-6 md:p-8 w-full animate-fade-in-up">
+      <div className="p-4 sm:p-6 md:p-8 w-full animate-fade-in-up">
 
         {/* METRICS */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-white">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 text-white">
           {[
             { label: 'Active Projects', val: projects.length, color: 'cyan', icon: Folder },
             { label: 'Storage Used', val: dashboardStats.storage, color: 'pink', icon: HardDrive },
             { label: 'Global Assets', val: dashboardStats.assets, color: 'emerald', icon: Box },
             { label: 'System Latency', val: dashboardStats.latency, color: 'purple', icon: Activity }
           ].map((stat, i) => (
-            <div key={i} className="bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] rounded-xl p-3 flex items-center gap-3 relative overflow-hidden group hover:border-cyan-500/30 hover:shadow-[0_10px_25px_rgba(34,211,238,0.15)] transition-all duration-300">
-              <div className="w-9 h-9 bg-[#0b0f19] border border-[#1e2538] rounded-lg flex items-center justify-center text-cyan-400 relative z-10 group-hover:scale-110 transition-transform">
+            <div key={i} className="bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] rounded-xl p-3 flex items-center gap-2.5 sm:gap-3 relative overflow-hidden group hover:border-cyan-500/30 hover:shadow-[0_10px_25px_rgba(34,211,238,0.15)] transition-all duration-300 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 bg-[#0b0f19] border border-[#1e2538] rounded-lg flex items-center justify-center text-cyan-400 relative z-10 group-hover:scale-110 transition-transform">
                 <stat.icon size={16} className={`text-${stat.color}-400`} />
               </div>
-              <div className="z-10">
-                <p className="text-[7px] font-black uppercase tracking-[0.2em] text-slate-500">{stat.label}</p>
-                <h3 className={`text-lg font-black tracking-tight text-${stat.color}-400`}>{stat.val}</h3>
+              <div className="z-10 min-w-0">
+                <p className="text-[7px] font-black uppercase tracking-[0.2em] text-slate-500 truncate">{stat.label}</p>
+                <h3 className={`text-base sm:text-lg font-black tracking-tight text-${stat.color}-400 truncate`}>{stat.val}</h3>
               </div>
             </div>
           ))}
         </div>
 
         {/* TITLE + BUTTON */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-6 relative z-30">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 sm:gap-6 relative z-30">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tighter drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">Project Workstation</h1>
             <p className="text-[10px] font-medium text-slate-400 mt-0.5 uppercase tracking-widest">Baseline v1.0 / Deployment Ready</p>
@@ -323,11 +323,11 @@ return (
           {/* 🔥 NEW BUTTON */}
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="relative group transition-all active:scale-95 self-start md:self-auto"
+            className="relative group transition-all active:scale-95 w-full sm:w-auto"
           >
             <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 rounded-xl blur-md opacity-40 group-hover:opacity-100 transition duration-500"></div>
 
-            <div className="relative flex items-center gap-3 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-pink-500 text-white font-black uppercase tracking-widest text-[11px] px-6 py-3 rounded-xl transition-transform active:scale-95">
+            <div className="relative flex items-center justify-center gap-3 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-pink-500 text-white font-black uppercase tracking-widest text-[11px] px-6 py-3 rounded-xl transition-transform active:scale-95">
     <span className="group-hover/btn:scale-110 transition-transform">+</span>
     <span>NEW PROJECT BUILD</span>
   </div>
@@ -344,8 +344,8 @@ return (
               className="bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] hover:border-cyan-500/40 rounded-xl overflow-hidden transition-all duration-500 group flex flex-col relative hover:-translate-y-2 hover:scale-[1.02] hover:shadow-[0_20px_40px_rgba(0,0,0,0.6)]"
               style={{ animationDelay: `${idx * 100}ms`, animationFillMode: 'both' }}
             >
-                {/* Floating Actions - Smaller Buttons */}
-                <div className="absolute top-2 right-2 z-20 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                {/* Floating Actions - Always visible on touch, hover on desktop */}
+                <div className="absolute top-2 right-2 z-20 flex gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <button onClick={(e) => openProjectSettings(e, project)} className="w-7 h-7 rounded-md bg-black/60 text-white flex items-center justify-center hover:bg-cyan-500 hover:text-black transition-all">
                     <Settings size={12} />
                   </button>

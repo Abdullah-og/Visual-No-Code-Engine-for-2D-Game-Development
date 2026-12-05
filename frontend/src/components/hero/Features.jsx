@@ -85,64 +85,64 @@ const Features = () => {
   }, []);
 
   return (
-    <div className="bg-[#0b0f19] relative w-full overflow-hidden font-sans pb-32">
+    <div className="bg-[#0b0f19] relative w-full overflow-hidden font-sans pb-16 sm:pb-24 md:pb-32">
       {/* Global Ambient Background */}
       <div className="absolute inset-0 bg-grid-pattern opacity-30 pointer-events-none"></div>
 
       {/* =========================================
           SECTION 1: THE BACKBONE OF RAPID DEV
           ========================================= */}
-      <section className="relative z-10 pt-32 px-6 md:px-12 max-w-7xl mx-auto">
-        <div className="text-center mb-16 animate-fade-in-up">
-          <div className="inline-block px-4 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase tracking-widest mb-6 shadow-[0_0_15px_rgba(59,130,246,0.2)]">
+      <section className="relative z-10 pt-16 sm:pt-24 md:pt-32 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto">
+        <div className="text-center mb-10 sm:mb-16 animate-fade-in-up">
+          <div className="inline-block px-4 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase tracking-widest mb-4 sm:mb-6 shadow-[0_0_15px_rgba(59,130,246,0.2)]">
             Performance Driven
           </div>
-          <h2 className="text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
+          <h2 className="text-3xl sm:text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
             The Backbone of <br />
             <span className="bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent drop-shadow-[0_0_15px_rgba(59,130,246,0.4)]">Rapid Development</span>
           </h2>
-          <p className="text-slate-400 text-sm md:text-base font-bold uppercase tracking-widest mt-6 max-w-2xl mx-auto">
+          <p className="text-slate-400 text-xs sm:text-sm md:text-base font-bold uppercase tracking-wider sm:tracking-widest mt-4 sm:mt-6 max-w-2xl mx-auto">
             Engineered for speed, designed for creators, built entirely for the web.
           </p>
         </div>
 
         {/* The 3 Metric Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {/* Card 1 */}
-          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-10 border border-[#1e2538] hover:border-blue-500/50 hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(59,130,246,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up">
+          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-7 sm:p-10 border border-[#1e2538] hover:border-blue-500/50 hover:-translate-y-2 md:hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(59,130,246,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-cyan-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-            <h3 className="text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-blue-500 group-hover:to-cyan-400 transition-all duration-500">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-blue-500 group-hover:to-cyan-400 transition-all duration-500">
               60%
             </h3>
-            <h4 className="text-xl font-black text-white mb-2">Faster Prototyping</h4>
+            <h4 className="text-lg sm:text-xl font-black text-white mb-2">Faster Prototyping</h4>
             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">vs traditional coding</p>
-            <div className="mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
+            <div className="mt-6 sm:mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-blue-600 to-cyan-400 w-[60%] group-hover:w-[100%] transition-all duration-1000 ease-out"></div>
             </div>
           </div>
 
           {/* Card 2 */}
-          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-10 border border-[#1e2538] hover:border-emerald-500/50 hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(16,185,129,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up" style={{ animationDelay: '150ms' }}>
+          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-7 sm:p-10 border border-[#1e2538] hover:border-emerald-500/50 hover:-translate-y-2 md:hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(16,185,129,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up" style={{ animationDelay: '150ms' }}>
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-cyan-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-            <h3 className="text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-emerald-400 group-hover:to-cyan-400 transition-all duration-500">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-emerald-400 group-hover:to-cyan-400 transition-all duration-500">
               100%
             </h3>
-            <h4 className="text-xl font-black text-white mb-2">Web-Native Platform</h4>
+            <h4 className="text-lg sm:text-xl font-black text-white mb-2">Web-Native Platform</h4>
             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">No install required</p>
-            <div className="mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
+            <div className="mt-6 sm:mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 w-full"></div>
             </div>
           </div>
 
           {/* Card 3 */}
-          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-10 border border-[#1e2538] hover:border-purple-500/50 hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(168,85,247,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+          <div className="group relative bg-[#121622]/80 backdrop-blur-md rounded-3xl p-7 sm:p-10 border border-[#1e2538] hover:border-purple-500/50 hover:-translate-y-2 md:hover:-translate-y-4 shadow-xl hover:shadow-[0_30px_60px_rgba(168,85,247,0.2)] transition-all duration-500 overflow-hidden animate-fade-in-up" style={{ animationDelay: '300ms' }}>
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-            <h3 className="text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-purple-400 group-hover:to-pink-400 transition-all duration-500">
+            <h3 className="text-5xl sm:text-6xl md:text-7xl font-black text-white mb-2 tracking-tighter italic group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-purple-400 group-hover:to-pink-400 transition-all duration-500">
               12K+
             </h3>
-            <h4 className="text-xl font-black text-white mb-2">Games Created</h4>
+            <h4 className="text-lg sm:text-xl font-black text-white mb-2">Games Created</h4>
             <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">By developers worldwide</p>
-            <div className="mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
+            <div className="mt-6 sm:mt-8 h-1 w-full bg-[#1e2538] rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500 w-[85%] group-hover:w-[100%] transition-all duration-1000 ease-out"></div>
             </div>
           </div>
@@ -152,36 +152,36 @@ const Features = () => {
       {/* =========================================
           SECTION 2: BUILD WITHOUT LIMITS
           ========================================= */}
-      <section className="relative z-10 pt-40 px-6 md:px-12 max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <div className="inline-block px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-400 text-[10px] font-black uppercase tracking-widest mb-6 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
+      <section className="relative z-10 pt-20 sm:pt-32 md:pt-40 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto">
+        <div className="text-center mb-10 sm:mb-16">
+          <div className="inline-block px-4 py-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-400 text-[10px] font-black uppercase tracking-widest mb-4 sm:mb-6 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
             Powerful Features
           </div>
-          <h2 className="text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
+          <h2 className="text-3xl sm:text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
             Build Games <br />
             Without Limits
           </h2>
-          <p className="text-slate-400 text-sm md:text-base font-bold uppercase tracking-widest mt-6 max-w-2xl mx-auto">
+          <p className="text-slate-400 text-xs sm:text-sm md:text-base font-bold uppercase tracking-wider sm:tracking-widest mt-4 sm:mt-6 max-w-2xl mx-auto">
             Everything you need to create, test, and publish professional 2D games — all in one platform.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {[
             { title: "Visual Scripting", desc: "Create complex game logic using our intuitive event-action system. No syntax, just results.", icon: <Code2 />, color: "blue" },
             { title: "Browser Based", desc: "No installation required. Develop and play your games directly in any modern browser.", icon: <Globe />, color: "cyan" },
             { title: "Rapid Deployment", desc: "Export and share your games 60% faster than traditional development methods.", icon: <Rocket />, color: "purple" }
           ].map((feature, idx) => (
-            <div key={idx} className={`group bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] hover:border-${feature.color}-500/50 rounded-3xl p-10 hover:-translate-y-2 shadow-lg hover:shadow-[0_20px_40px_rgba(0,0,0,0.5)] transition-all duration-500 relative overflow-hidden`}>
+            <div key={idx} className={`group bg-[#121622]/80 backdrop-blur-md border border-[#1e2538] hover:border-${feature.color}-500/50 rounded-3xl p-7 sm:p-10 hover:-translate-y-2 shadow-lg hover:shadow-[0_20px_40px_rgba(0,0,0,0.5)] transition-all duration-500 relative overflow-hidden`}>
               {/* Ambient card glow */}
               <div className={`absolute top-0 right-0 w-32 h-32 bg-${feature.color}-500/10 blur-[50px] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}></div>
 
-              <div className={`w-16 h-16 rounded-2xl bg-[#080b13] border border-[#1e2538] flex items-center justify-center text-${feature.color}-400 mb-8 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,0,0,0.5)] group-hover:border-${feature.color}-500/30 transition-all duration-300 relative z-10`}>
+              <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#080b13] border border-[#1e2538] flex items-center justify-center text-${feature.color}-400 mb-6 sm:mb-8 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,0,0,0.5)] group-hover:border-${feature.color}-500/30 transition-all duration-300 relative z-10`}>
                 {feature.icon}
               </div>
 
-              <h3 className="text-2xl font-black text-white tracking-tighter mb-4 relative z-10">{feature.title}</h3>
-              <p className="text-slate-400 font-medium text-sm leading-relaxed mb-8 relative z-10">{feature.desc}</p>
+              <h3 className="text-xl sm:text-2xl font-black text-white tracking-tighter mb-3 sm:mb-4 relative z-10">{feature.title}</h3>
+              <p className="text-slate-400 font-medium text-sm leading-relaxed mb-4 sm:mb-8 relative z-10">{feature.desc}</p>
 
 
             </div>
@@ -192,37 +192,37 @@ const Features = () => {
       {/* =========================================
           SECTION 3: BUILD ONCE, SHIP EVERYWHERE
           ========================================= */}
-      <section className="relative z-10 pt-40 px-6 md:px-12 max-w-7xl mx-auto">
+      <section className="relative z-10 pt-20 sm:pt-32 md:pt-40 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto">
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
 
           {/* Left Text & Fake Window */}
-          <div className="space-y-8">
-            <h2 className="text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
+          <div className="space-y-6 sm:space-y-8">
+            <h2 className="text-3xl sm:text-5xl md:text-7xl font-black text-white italic tracking-tighter leading-tight drop-shadow-lg">
               Build Once, <br />
               <span className="text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]">Ship Everywhere</span>
             </h2>
-            <p className="text-slate-400 font-bold uppercase tracking-widest text-sm leading-relaxed">
+            <p className="text-slate-400 font-bold uppercase tracking-wider sm:tracking-widest text-xs sm:text-sm leading-relaxed">
               Visual Engine handles cross-platform deployment automatically. Your games run at full performance in any modern browser — zero configuration.
             </p>
 
             {/* CSS Mockup OS Window (Game Engine Live Preview) */}
-            <div className="mt-12 bg-[#080b13] border border-[#1e2538] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] group hover:border-cyan-500/30 transition-colors duration-500 relative">
+            <div className="mt-8 sm:mt-12 bg-[#080b13] border border-[#1e2538] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] group hover:border-cyan-500/30 transition-colors duration-500 relative">
               {/* Fake Window Header */}
               <div className="bg-[#121622] px-4 py-3 flex items-center justify-between border-b border-[#1e2538]">
                 <div className="flex gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444]"></div>
-                  <div className="w-3 h-3 rounded-full bg-yellow-400 shadow-[0_0_5px_#facc15]"></div>
-                  <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_5px_#10b981]"></div>
+                  <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444]"></div>
+                  <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-yellow-400 shadow-[0_0_5px_#facc15]"></div>
+                  <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500 shadow-[0_0_5px_#10b981]"></div>
                 </div>
-                <div className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Game Preview</div>
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase text-cyan-400 tracking-widest">
+                <div className="text-[9px] sm:text-[10px] font-black uppercase text-slate-500 tracking-widest">Game Preview</div>
+                <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase text-cyan-400 tracking-widest">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> LIVE
                 </div>
               </div>
 
               {/* Fake Game Canvas Content */}
-              <div className="relative h-[300px] w-full bg-[#0d121f] overflow-hidden rounded-b-2xl group-hover:scale-[1.02] transition-all duration-700 border-t border-slate-800/80">
+              <div className="relative h-[220px] sm:h-[260px] md:h-[300px] w-full bg-[#0d121f] overflow-hidden rounded-b-2xl group-hover:scale-[1.02] transition-all duration-700 border-t border-slate-800/80">
                 <style>{`
                   @keyframes slideLeft {
                     0% { transform: translateX(0); }
@@ -320,12 +320,12 @@ const Features = () => {
                 { name: "Physics Engine", stat: "ENABLED", color: "blue", active: false },
                 { name: "Deploy Target", stat: "BROWSER", color: "blue", active: false }
               ].map((spec, idx) => (
-                <div key={idx} className={`flex items-center justify-between p-5 rounded-xl border transition-all duration-300 font-mono text-xs uppercase tracking-widest ${spec.active ? 'bg-blue-500/10 border-blue-500/30 text-blue-400 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]' : 'bg-[#121622]/80 border-[#1e2538] text-slate-500 hover:border-blue-500/30 hover:bg-[#121622] hover:text-blue-400'}`}>
-                  <div className="flex items-center gap-3 font-black">
-                    <span className={`w-1.5 h-1.5 bg-blue-500 ${spec.active ? 'shadow-[0_0_8px_#3b82f6] animate-pulse' : ''} rotate-45`}></span>
-                    {spec.name}
+                <div key={idx} className={`flex items-center justify-between gap-2 p-4 sm:p-5 rounded-xl border transition-all duration-300 font-mono text-[10px] sm:text-xs uppercase tracking-widest ${spec.active ? 'bg-blue-500/10 border-blue-500/30 text-blue-400 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]' : 'bg-[#121622]/80 border-[#1e2538] text-slate-500 hover:border-blue-500/30 hover:bg-[#121622] hover:text-blue-400'}`}>
+                  <div className="flex items-center gap-2.5 sm:gap-3 font-black min-w-0">
+                    <span className={`w-1.5 h-1.5 shrink-0 bg-blue-500 ${spec.active ? 'shadow-[0_0_8px_#3b82f6] animate-pulse' : ''} rotate-45`}></span>
+                    <span className="truncate">{spec.name}</span>
                   </div>
-                  <span className="font-bold">{spec.stat}</span>
+                  <span className="font-bold shrink-0">{spec.stat}</span>
                 </div>
               ))}
             </div>

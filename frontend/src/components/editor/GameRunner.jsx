@@ -1665,18 +1665,18 @@ export const GameRunner = ({
   return (
     <div className="absolute inset-0 z-[150] bg-[#080b13] flex flex-col select-none overflow-hidden font-sans">
       {/* TESTING SIMULATION TOP BAR */}
-      <div className="h-14 bg-[#0c101a] border-b border-[#1e2538] px-5 flex items-center justify-between shadow-2xl z-20 shrink-0">
+      <div className="min-h-14 py-2 bg-[#0c101a] border-b border-[#1e2538] px-3 sm:px-5 flex flex-wrap items-center justify-between gap-2 shadow-2xl z-20 shrink-0">
         {/* Left Side: Game Title, Resolution & Scene Picker */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0d121f] border border-[#1e2538] text-cyan-300 font-bold text-xs truncate max-w-[220px]" title={projectTitle || "Game Simulation"}>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0d121f] border border-[#1e2538] text-cyan-300 font-bold text-xs truncate max-w-[140px] sm:max-w-[220px]" title={projectTitle || "Game Simulation"}>
             <Gamepad2 size={14} className="text-cyan-400 shrink-0" />
             <span className="truncate">{projectTitle || "Game Simulation"}</span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800/40 shrink-0">
+            <span className="hidden sm:inline-block text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800/40 shrink-0">
               {parsedSettings.width}×{parsedSettings.height}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/40 border border-white/5">
+          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/40 border border-white/5">
             <div className={`w-2.5 h-2.5 rounded-full ${
               isPaused ? 'bg-amber-400' : 'bg-cyan-400'
             } shadow-sm animate-pulse`}></div>
@@ -1698,7 +1698,7 @@ export const GameRunner = ({
               <select
                 value={currentSceneIdx}
                 onChange={(e) => handleSwitchScene(Number(e.target.value))}
-                className="bg-[#0f1422] text-cyan-300 text-xs font-bold py-1 px-2.5 pr-6 rounded-lg border border-[#1e2538] hover:border-cyan-500/50 focus:outline-none focus:border-cyan-400 transition-colors cursor-pointer appearance-none"
+                className="bg-[#0f1422] text-cyan-300 text-[11px] sm:text-xs font-bold py-1 px-2 sm:px-2.5 pr-6 rounded-lg border border-[#1e2538] hover:border-cyan-500/50 focus:outline-none focus:border-cyan-400 transition-colors cursor-pointer appearance-none max-w-[130px] sm:max-w-none truncate"
               >
                 {projectScenes.map((sc, idx) => (
                   <option key={sc.id || idx} value={idx}>
@@ -1712,53 +1712,53 @@ export const GameRunner = ({
         </div>
 
         {/* Center: Quick Simulation Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Pause / Resume Button */}
           <button
             onClick={togglePause}
             title={isPaused ? "Resume Gameplay (P / Esc)" : "Pause Gameplay (P / Esc)"}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
               isPaused
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
                 : 'bg-[#121622] text-slate-300 border-[#1e2538] hover:bg-[#1a2033] hover:text-white'
             }`}
           >
             {isPaused ? <Play size={13} className="fill-amber-300 text-amber-300" /> : <Pause size={13} />}
-            <span>{isPaused ? 'Resume' : 'Pause'}</span>
-            <span className="text-[9px] font-mono opacity-60 ml-0.5">[P]</span>
+            <span className="hidden xs:inline sm:inline">{isPaused ? 'Resume' : 'Pause'}</span>
+            <span className="hidden md:inline text-[9px] font-mono opacity-60 ml-0.5">[P]</span>
           </button>
 
           {/* Restart Level Button */}
           <button
             onClick={handleRestartLevel}
             title="Restart Current Level (R)"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#121622] hover:bg-[#1a2033] text-slate-300 hover:text-white rounded-lg text-xs font-bold transition-all border border-[#1e2538] hover:border-slate-600 group"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-[#121622] hover:bg-[#1a2033] text-slate-300 hover:text-white rounded-lg text-xs font-bold transition-all border border-[#1e2538] hover:border-slate-600 group"
           >
             <RotateCcw size={13} className="group-hover:-rotate-90 transition-transform duration-200" />
-            <span>Restart</span>
-            <span className="text-[9px] font-mono opacity-60 ml-0.5">[R]</span>
+            <span className="hidden sm:inline">Restart</span>
+            <span className="hidden md:inline text-[9px] font-mono opacity-60 ml-0.5">[R]</span>
           </button>
 
           {/* Mute / Unmute Button */}
           <button
             onClick={toggleMute}
             title={isMuted ? "Unmute Audio (M)" : "Mute Audio (M)"}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
               isMuted
                 ? 'bg-red-500/20 text-red-300 border-red-500/40 hover:bg-red-500/30'
                 : 'bg-[#121622] text-slate-300 border-[#1e2538] hover:bg-[#1a2033] hover:text-white'
             }`}
           >
             {isMuted ? <VolumeX size={13} className="text-red-400" /> : <Volume2 size={13} className="text-cyan-400" />}
-            <span>{isMuted ? 'Muted' : 'Audio On'}</span>
-            <span className="text-[9px] font-mono opacity-60 ml-0.5">[M]</span>
+            <span className="hidden sm:inline">{isMuted ? 'Muted' : 'Audio On'}</span>
+            <span className="hidden md:inline text-[9px] font-mono opacity-60 ml-0.5">[M]</span>
           </button>
         </div>
 
         {/* Right Side: Real-time FPS & Terminate */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {/* FPS Counter Badge */}
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0d121f] rounded-lg border border-[#1e2538] font-mono text-[11px] shadow-inner">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#0d121f] rounded-lg border border-[#1e2538] font-mono text-[11px] shadow-inner">
             <span className={`w-2 h-2 rounded-full ${
               isPaused ? 'bg-amber-400' :
               fps >= 50 ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' :
@@ -1774,7 +1774,7 @@ export const GameRunner = ({
           <button
             onClick={handleExitGame}
             title="Terminate Test Simulation"
-            className="px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 border border-red-500/30 hover:border-red-500/50 cursor-pointer"
+            className="px-2.5 sm:px-3.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs font-bold uppercase transition-all flex items-center gap-1.5 border border-red-500/30 hover:border-red-500/50 cursor-pointer"
           >
             <X size={14} />
             <span>Exit</span>

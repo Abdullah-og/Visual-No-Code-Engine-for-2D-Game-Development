@@ -35,14 +35,14 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
   };
 
   return (
-    <nav className="relative flex items-center justify-between px-6 md:px-12 py-3 bg-gradient-to-r from-[#111422] to-[#080b13] border-b border-[#1e2538] sticky top-0 z-50 shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
+    <nav className="relative flex items-center justify-between px-4 sm:px-6 md:px-12 py-2.5 sm:py-3 bg-gradient-to-r from-[#111422] to-[#080b13] border-b border-[#1e2538] sticky top-0 z-50 shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
       
       {/* Texture Overlay to match Sidebar */}
       <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5 pointer-events-none mix-blend-screen"></div>
       
       {/* Logo Section */}
-      <Link to="/" className="relative z-10 flex items-center gap-2">
-        <div className="w-11 h-11">
+      <Link to="/" className="relative z-10 flex items-center gap-2 min-w-0">
+        <div className="w-9 h-9 sm:w-11 sm:h-11 shrink-0">
           <svg
             viewBox="0 0 100 100"
             fill="none"
@@ -84,20 +84,20 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
             <circle cx="65" cy="42" r="1.5" fill="url(#logoAccent)" opacity="0.7" />
           </svg>
         </div>
-        <span className="font-black text-white text-2xl tracking-tight drop-shadow-[0_2px_10px_rgba(255,255,255,0.1)]">Visual Engine</span>
+        <span className="font-black text-white text-lg sm:text-2xl tracking-tight drop-shadow-[0_2px_10px_rgba(255,255,255,0.1)] truncate">Visual Engine</span>
       </Link>
 
       {/* Right Section */}
-      <div className="relative z-10 flex items-center gap-4">
+      <div className="relative z-10 flex items-center gap-2 sm:gap-4 shrink-0">
         
         {/* Theme Toggle Button */}
         {setTheme && (
           <button 
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="w-9 h-9 rounded-full bg-[#151a23] border border-[#1e2538] hover:border-cyan-500/50 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-colors preserve-colors shadow-inner"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#151a23] border border-[#1e2538] hover:border-cyan-500/50 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-colors preserve-colors shadow-inner"
             title={theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
         )}
 
@@ -167,11 +167,11 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="text-[12px] font-bold uppercase text-cyan-400 hover:text-cyan-300 transition-colors tracking-widest">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link to="/login" className="text-[11px] sm:text-[12px] font-bold uppercase text-cyan-400 hover:text-cyan-300 transition-colors tracking-widest px-1.5 py-1">
               LOGIN
             </Link>
-            <Link to="/register" className="bg-gradient-to-r from-cyan-400 to-blue-600 px-4 py-2 rounded-md text-[12px] font-bold uppercase text-white shadow-[0_0_15px_rgba(34,211,238,0.2)] hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transform transition-all active:scale-95">
+            <Link to="/register" className="bg-gradient-to-r from-cyan-400 to-blue-600 px-3 py-1.5 sm:px-4 sm:py-2 rounded-md text-[10px] sm:text-[12px] font-bold uppercase text-white shadow-[0_0_15px_rgba(34,211,238,0.2)] hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] transform transition-all active:scale-95 whitespace-nowrap">
               GET STARTED
             </Link>
           </div>

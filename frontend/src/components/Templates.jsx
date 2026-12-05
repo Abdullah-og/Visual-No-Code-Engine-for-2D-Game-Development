@@ -53,29 +53,29 @@ const Templates = ({ user }) => {
   };
 
   return (
-    <div className="flex h-screen bg-[#0b0f19] overflow-hidden font-sans">
+    <div className="flex flex-col md:flex-row min-h-[calc(100vh-57px)] md:h-[calc(100vh-69px)] bg-[#0b0f19] md:overflow-hidden font-sans">
       <Sidebar user={user} />
       
-      <main className="flex-1 overflow-y-auto w-full relative">
+      <main className="flex-1 overflow-y-auto w-full relative pb-24 md:pb-0">
         {/* Ambient Dark Neon Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ width: 'calc(100% - 80px)', left: '80px' }}>
+        <div className="fixed inset-0 md:left-[80px] md:w-[calc(100%-80px)] z-0 pointer-events-none overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern opacity-40"></div>
           <div className="absolute top-[10%] right-[10%] w-[1000px] h-[1000px] rounded-full bg-cyan-500/20 blur-[150px] animate-slow-spin"></div>
           <div className="absolute bottom-[-10%] left-[20%] w-[800px] h-[800px] rounded-full bg-purple-500/10 blur-[120px] animate-slow-spin" style={{ animationDirection: 'reverse' }}></div>
           <div className="absolute inset-0 bg-cyan-900/5 mix-blend-screen"></div>
         </div>
 
-        <div className="p-6 md:p-12 max-w-7xl mx-auto relative z-10 animate-fade-in-up">
-          <header className="mb-12">
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+        <div className="p-4 sm:p-6 md:p-12 max-w-7xl mx-auto relative z-10 animate-fade-in-up">
+          <header className="mb-8 sm:mb-12">
+            <h1 className="text-3xl sm:text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
               Build <span className="text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]">Templates</span>
             </h1>
-            <p className="text-slate-400 font-bold mt-3 uppercase text-[11px] tracking-[0.25em]">
+            <p className="text-slate-400 font-bold mt-2 sm:mt-3 uppercase text-[10px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.25em]">
               Select a foundational architecture for your next deployment
             </p>
           </header>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {/* Blank Template Card */}
             <div 
               onClick={() => setShowModal(true)}
@@ -131,8 +131,8 @@ const Templates = ({ user }) => {
 
         {/* Custom Template Modal */}
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in-up">
-            <div className="bg-[#0b0f19] border border-cyan-500/30 rounded-3xl w-full max-w-lg p-8 shadow-[0_0_50px_rgba(34,211,238,0.15)] relative overflow-hidden">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in-up">
+            <div className="bg-[#0b0f19] border border-cyan-500/30 rounded-3xl w-full max-w-lg p-6 sm:p-8 shadow-[0_0_50px_rgba(34,211,238,0.15)] relative overflow-hidden">
               <div className="absolute top-[-50px] left-[-50px] w-32 h-32 bg-cyan-500/20 blur-[50px] rounded-full pointer-events-none"></div>
               
               <div className="flex justify-between items-center mb-8 relative z-10">

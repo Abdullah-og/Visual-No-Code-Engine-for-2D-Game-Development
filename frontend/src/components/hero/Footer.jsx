@@ -35,7 +35,7 @@ const Footer = () => {
         </div>
 
         {/* Links Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-8 w-full md:flex-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 w-full md:flex-1">
           {Object.entries(nav).map(([section, links]) => (
             <div key={section}>
               <h4 className="text-white font-bold text-sm tracking-wider uppercase mb-6">{section}</h4>

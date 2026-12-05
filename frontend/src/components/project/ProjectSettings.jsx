@@ -142,7 +142,7 @@ const ProjectSettings = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] p-8 md:p-12 relative overflow-hidden font-sans">
+    <div className="min-h-[calc(100vh-57px)] md:min-h-[calc(100vh-69px)] bg-[#0b0f19] p-4 sm:p-8 md:p-12 relative overflow-hidden font-sans">
       
       {message && (
         <div className={`fixed top-6 left-1/2 transform -translate-x-1/2 z-[9999] px-6 py-3 rounded-xl font-black text-sm text-white shadow-xl 
@@ -170,20 +170,20 @@ const ProjectSettings = () => {
           <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
         </button>
 
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 sm:mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div>
-            <h1 className="text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.1)]">
+            <h1 className="text-3xl sm:text-4xl font-black uppercase italic tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.1)]">
               Project <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500">Settings</span>
             </h1>
-            <p className="text-slate-400 font-medium mt-2">Configure Game Title, Resolution, and Audio Engine for <span className="text-cyan-400 font-bold">{project?.project_name}</span></p>
+            <p className="text-slate-400 text-xs sm:text-sm font-medium mt-2">Configure Game Title, Resolution, and Audio Engine for <span className="text-cyan-400 font-bold">{project?.project_name}</span></p>
           </div>
 
-          <div className="relative group">
+          <div className="relative group w-full md:w-auto">
              <div className="absolute -inset-1 bg-gradient-to-r from-cyan-400 via-blue-500 to-pink-500 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition duration-500"></div>
              <button 
                onClick={handleSave}
                disabled={saving}
-               className="relative flex items-center justify-center gap-3 bg-[#0b0f19] border border-slate-700 hover:border-cyan-500 text-white px-8 py-4 rounded-xl font-black uppercase tracking-[0.1em] text-[11px] transition-all active:scale-95 disabled:opacity-50 min-w-[200px] cursor-pointer"
+               className="relative w-full md:w-auto flex items-center justify-center gap-3 bg-[#0b0f19] border border-slate-700 hover:border-cyan-500 text-white px-8 py-4 rounded-xl font-black uppercase tracking-[0.1em] text-[11px] transition-all active:scale-95 disabled:opacity-50 md:min-w-[200px] cursor-pointer"
              >
                {saving ? "Syncing..." : <><Save size={18} className="text-cyan-400" /> Save Settings</>}
              </button>
@@ -207,7 +207,7 @@ const ProjectSettings = () => {
 
           {/* Right Column: Visual Preview Frame */}
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-700 delay-300">
-            <section className="bg-[#11141e] p-8 rounded-[2.5rem] border border-slate-800 shadow-2xl relative overflow-hidden group">
+            <section className="bg-[#11141e] p-5 sm:p-8 rounded-3xl sm:rounded-[2.5rem] border border-slate-800 shadow-2xl relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
               
               <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-400 mb-6 text-center relative z-10">

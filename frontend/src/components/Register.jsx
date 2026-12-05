@@ -159,7 +159,7 @@ const Register = () => {
   useEffect(() => () => clearInterval(countdownRef.current), []);
 
   return (
-    <div className="min-h-screen bg-[#0b0f19] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-[calc(100vh-64px)] bg-[#0b0f19] flex flex-col items-center justify-center p-4 py-8 relative overflow-hidden font-sans">
       
       <div className="absolute top-1/2 left-1/2 -translate-x-[80%] -translate-y-1/2 w-[500px] h-[500px] bg-cyan-400/30 rounded-full blur-[120px] pointer-events-none"></div>
       <div className="absolute top-1/2 left-1/2 -translate-x-[20%] -translate-y-1/2 w-[500px] h-[500px] bg-pink-500/30 rounded-full blur-[120px] pointer-events-none"></div>
