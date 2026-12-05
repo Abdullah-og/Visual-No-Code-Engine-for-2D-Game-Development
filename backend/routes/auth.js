@@ -3,8 +3,18 @@ const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const DiscordStrategy = require('passport-discord').Strategy;
 const GitHubStrategy = require('passport-github2').Strategy;
+const fs = require('fs');
+const path = require('path');
 
 const db = require('../db');
+
+function hasExistingLocalAvatar(avatarUrl) {
+  if (!avatarUrl || typeof avatarUrl !== 'string') return false;
+  if (!avatarUrl.includes('/uploads/avatars/')) return true;
+  const filename = avatarUrl.split('/uploads/avatars/').pop().split('?')[0];
+  if (!filename) return false;
+  return fs.existsSync(path.join(__dirname, '..', 'public', 'uploads', 'avatars', filename));
+}
 
 const router = express.Router();
 
@@ -43,8 +53,11 @@ passport.use(new GoogleStrategy({
 
     if (results.length > 0) {
       const existingUser = results[0];
-      const isCustomUploaded = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/');
-      if (avatar && (!existingUser.avatar || !isCustomUploaded)) {
+      const hasValidLocalCustom = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/') && hasExistingLocalAvatar(existingUser.avatar);
+      if (!hasExistingLocalAvatar(existingUser.avatar)) {
+        existingUser.avatar = null;
+      }
+      if (avatar && (!existingUser.avatar || !hasValidLocalCustom)) {
         db.query('UPDATE users SET avatar = ? WHERE id = ?', [avatar, existingUser.id], (uErr) => {
           if (!uErr) existingUser.avatar = avatar;
           return done(null, existingUser);
@@ -94,8 +107,11 @@ passport.use(new DiscordStrategy({
 
     if (results.length > 0) {
       const existingUser = results[0];
-      const isCustomUploaded = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/');
-      if (avatar && (!existingUser.avatar || !isCustomUploaded)) {
+      const hasValidLocalCustom = existingUser.avatar && existingUser.avatar.includes('/uploads/avatars/') && hasExistingLocalAvatar(existingUser.avatar);
+      if (!hasExistingLocalAvatar(existingUser.avatar)) {
+        existingUser.avatar = null;
+      }
+      if (avatar && (!existingUser.avatar || !hasValidLocalCustom)) {
         db.query('UPDATE users SET avatar = ? WHERE id = ?', [avatar, existingUser.id], (uErr) => {
           if (!uErr) existingUser.avatar = avatar;
           return done(null, existingUser);
@@ -173,6 +189,9 @@ passport.use(new GitHubStrategy({
 function serializeOAuthUser(dbUser, provider) {
   if (!dbUser) return null;
   const { password, ...userData } = dbUser;
+  if (userData.avatar && !hasExistingLocalAvatar(userData.avatar)) {
+    userData.avatar = null;
+  }
   return {
     ...userData,
     provider,

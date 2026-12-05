@@ -14,6 +14,27 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
     setAvatarError(false);
   }, [user?.avatar]);
 
+  const handleAvatarError = () => {
+    setAvatarError(true);
+    if (user?.avatar && user.avatar.includes('/uploads/avatars/')) {
+      const cleanedUser = { ...user, avatar: null };
+      if (setUser) setUser(cleanedUser);
+      try {
+        [localStorage, sessionStorage].forEach((storage) => {
+          const raw = storage.getItem('user');
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.user) {
+            parsed.user = { ...parsed.user, avatar: null };
+            storage.setItem('user', JSON.stringify(parsed));
+          } else {
+            storage.setItem('user', JSON.stringify(cleanedUser));
+          }
+        });
+      } catch (e) {}
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -113,7 +134,7 @@ const Navbar = ({ user, setUser, theme = 'dark', setTheme }) => {
                   alt="Profile" 
                   referrerPolicy="no-referrer"
                   crossOrigin="anonymous"
-                  onError={() => setAvatarError(true)}
+                  onError={handleAvatarError}
                   className="w-7 h-7 rounded-full border-2 border-cyan-500/50 shadow-sm object-cover shrink-0"
                 />
               ) : (

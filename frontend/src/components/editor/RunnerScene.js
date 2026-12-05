@@ -22,7 +22,7 @@ const getSvgBlobUrl = (dataUri) => {
   }
 };
 
-export const createRunnerScene = (projectScenes, allComponents, audioAssets, onExit) => {
+export const createRunnerScene = (projectScenes, allComponents, audioAssets, onExit, difficultyConfig = { id: 'normal', speedMult: 1, damageMult: 1 }) => {
   return class RunnerScene extends Phaser.Scene {
     constructor() {
       super({ key: 'RunnerScene' });
@@ -35,9 +35,10 @@ export const createRunnerScene = (projectScenes, allComponents, audioAssets, onE
 
       this.isGameOver = false;
       this.isInvulnerable = false;
-      this.baseScrollSpeed = 200;
-      this.scrollSpeed = 200;
-      this.maxScrollSpeed = 420;
+      const speedMult = difficultyConfig?.speedMult ?? 1;
+      this.baseScrollSpeed = Math.round(200 * speedMult);
+      this.scrollSpeed = this.baseScrollSpeed;
+      this.maxScrollSpeed = Math.round(420 * speedMult);
       this.speedBoostMultiplier = 1;
       this.speedBoostTimer = null;
 
@@ -206,7 +207,8 @@ export const createRunnerScene = (projectScenes, allComponents, audioAssets, onE
           this.player.setDepth(100);
 
           const moveSpeed = Math.max(50, Number(this.player.parsedPhysics.speed) || 300);
-          this.baseScrollSpeed = Math.max(80, Math.min(550, Math.round(200 * (moveSpeed / 300))));
+          const speedMult = difficultyConfig?.speedMult ?? 1;
+          this.baseScrollSpeed = Math.max(80, Math.min(650, Math.round(200 * (moveSpeed / 300) * speedMult)));
           this.scrollSpeed = this.baseScrollSpeed;
           this.maxScrollSpeed = Math.max(this.baseScrollSpeed + 180, Math.round(this.baseScrollSpeed * 2));
         } else {
@@ -427,7 +429,10 @@ export const createRunnerScene = (projectScenes, allComponents, audioAssets, onE
 
       const rawDmg = hazard?.aiConfig?.damage ?? hazard?.parsedPhysics?.damage;
       const parsedDmg = rawDmg !== undefined && rawDmg !== null ? Number(rawDmg) : NaN;
-      const damage = isInstant ? 100 : (Number.isFinite(parsedDmg) && parsedDmg >= 0 ? parsedDmg : 25);
+      const baseDamage = Number.isFinite(parsedDmg) && parsedDmg >= 0 ? parsedDmg : 25;
+      const dmgMult = difficultyConfig?.damageMult ?? 1;
+      const scaledDamage = baseDamage === 0 ? 0 : Math.max(1, Math.round(baseDamage * dmgMult));
+      const damage = isInstant ? 100 : scaledDamage;
 
       this.playerHealth = Math.max(0, this.playerHealth - damage);
       this.updateHealthHud();

@@ -13,7 +13,8 @@ import {
   SlidersHorizontal,
   Lock,
   AlertTriangle,
-  ExternalLink
+  ExternalLink,
+  Gauge
 } from 'lucide-react';
 
 export const RESOLUTION_PRESETS = [
@@ -22,6 +23,33 @@ export const RESOLUTION_PRESETS = [
   { id: '960x540', label: '960 × 540', aspect: '16:9', tag: 'qHD Standard', width: 960, height: 540 },
   { id: '1920x1080', label: '1920 × 1080', aspect: '16:9', tag: 'Full HD Canvas', width: 1920, height: 1080 },
   { id: '640x480', label: '640 × 480', aspect: '4:3', tag: 'Retro Pixel', width: 640, height: 480 },
+];
+
+export const DIFFICULTY_PRESETS = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    badge: '0.7x Scale',
+    description: 'Slower enemy AI speed and 30% less hazard damage.',
+    speedMult: 0.7,
+    damageMult: 0.7
+  },
+  {
+    id: 'normal',
+    label: 'Normal',
+    badge: '1.0x Base',
+    description: 'Runs your exact base speeds & damage set in Logic Matrix.',
+    speedMult: 1.0,
+    damageMult: 1.0
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    badge: '1.5x Scale',
+    description: '50% faster enemies/scroll pace and amplified hazard damage.',
+    speedMult: 1.5,
+    damageMult: 1.5
+  }
 ];
 
 export const DEFAULT_BGM_TRACKS = [
@@ -42,6 +70,7 @@ export const GameSettingsForm = ({
 
   // Parse current settings with safe defaults
   const currentResolution = settings?.resolution || '800x600';
+  const currentDifficulty = settings?.difficulty || 'normal';
   const currentBgmTrack = settings?.bgmTrack !== undefined ? settings.bgmTrack : '';
   const currentBgmVolume = settings?.bgmVolume !== undefined ? Number(settings.bgmVolume) : 70;
   const currentSfxVolume = settings?.sfxVolume !== undefined ? Number(settings.sfxVolume) : 100;
@@ -63,6 +92,13 @@ export const GameSettingsForm = ({
       resolution: preset.id,
       width: preset.width,
       height: preset.height
+    });
+  };
+
+  const handleDifficultySelect = (preset) => {
+    setSettings({
+      ...settings,
+      difficulty: preset.id
     });
   };
 
@@ -271,6 +307,81 @@ export const GameSettingsForm = ({
                 <div>
                   <h4 className="text-white font-black text-sm tracking-tight">{preset.label}</h4>
                   <p className="text-[10px] font-medium text-slate-400 mt-0.5">{preset.tag}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2B. DIFFICULTY LEVEL CONTROL SECTION */}
+      <section className="bg-[#11141e] p-5 sm:p-7 md:p-9 rounded-2xl sm:rounded-[2rem] border border-slate-800 shadow-xl relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20">
+              <Gauge size={18} />
+            </div>
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-200">
+                Difficulty Level Control
+              </h3>
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+                Global multiplier scaled on top of your Logic Matrix rules
+              </p>
+            </div>
+          </div>
+
+          <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full font-mono text-[10px] font-black uppercase">
+            Active: {currentDifficulty}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 relative z-10">
+          {DIFFICULTY_PRESETS.map((preset) => {
+            const isSelected = currentDifficulty === preset.id;
+            const styleMap = {
+              easy: {
+                activeCard: 'bg-emerald-500/10 border-emerald-500/60 shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/30',
+                activeBadge: 'bg-emerald-500 text-black',
+                checkColor: 'text-emerald-400'
+              },
+              normal: {
+                activeCard: 'bg-cyan-500/10 border-cyan-500/60 shadow-[0_0_20px_rgba(34,211,238,0.15)] ring-1 ring-cyan-500/30',
+                activeBadge: 'bg-cyan-500 text-black',
+                checkColor: 'text-cyan-400'
+              },
+              hard: {
+                activeCard: 'bg-rose-500/10 border-rose-500/60 shadow-[0_0_20px_rgba(244,63,94,0.15)] ring-1 ring-rose-500/30',
+                activeBadge: 'bg-rose-500 text-white',
+                checkColor: 'text-rose-400'
+              }
+            }[preset.id];
+
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleDifficultySelect(preset)}
+                className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between cursor-pointer ${
+                  isSelected
+                    ? styleMap.activeCard
+                    : 'bg-[#151a23] border-slate-800 hover:border-slate-700 hover:bg-[#1a2030]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${
+                    isSelected ? styleMap.activeBadge : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {preset.badge}
+                  </span>
+                  {isSelected && <Check size={14} className={styleMap.checkColor} />}
+                </div>
+
+                <div>
+                  <h4 className="text-white font-black text-sm tracking-tight">{preset.label}</h4>
+                  <p className="text-[10px] font-medium text-slate-400 mt-1 leading-relaxed">{preset.description}</p>
                 </div>
               </button>
             );

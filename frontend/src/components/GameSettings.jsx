@@ -21,6 +21,7 @@ const GameSettings = ({ user }) => {
     resolution: '800x600',
     width: 800,
     height: 600,
+    difficulty: 'normal',
     bgmTrack: '',
     bgmVolume: 70,
     sfxVolume: 100
@@ -81,6 +82,7 @@ const GameSettings = ({ user }) => {
       resolution: '800x600',
       width: 800,
       height: 600,
+      difficulty: 'normal',
       bgmTrack: '',
       bgmVolume: 70,
       sfxVolume: 100
@@ -237,10 +239,12 @@ const GameSettings = ({ user }) => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-400">
                   <span>Template: <b className="text-purple-400 uppercase">{currentProject?.template_id || '2D Game'}</b></span>
                   <span>•</span>
                   <span>Resolution: <b className="text-cyan-400 font-mono">{settings?.resolution || '800x600'}</b></span>
+                  <span>•</span>
+                  <span>Difficulty: <b className="text-amber-400 uppercase">{settings?.difficulty || 'normal'}</b></span>
                 </div>
               </div>
 

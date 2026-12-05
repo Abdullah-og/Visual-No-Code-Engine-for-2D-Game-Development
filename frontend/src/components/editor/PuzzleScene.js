@@ -33,7 +33,7 @@ const getSvgBlobUrl = (dataUri) => {
  * Factory function that creates a PuzzleScene class with access
  * to the project data via closure (same pattern as MainScene in GameRunner).
  */
-export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onExit) => {
+export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onExit, difficultyConfig = { id: 'normal', speedMult: 1, damageMult: 1 }) => {
 
   class PuzzleScene extends Phaser.Scene {
     constructor() {
@@ -497,7 +497,9 @@ export const createPuzzleScene = (projectScenes, allComponents, audioAssets, onE
 
       const rawDamage = targetEntity?.aiConfig?.damage ?? targetEntity?.parsedPhysics?.damage;
       const parsedDamage = rawDamage !== undefined && rawDamage !== null ? Number(rawDamage) : NaN;
-      const dmg = Number.isFinite(parsedDamage) && parsedDamage >= 0 ? parsedDamage : 25;
+      const baseDmg = Number.isFinite(parsedDamage) && parsedDamage >= 0 ? parsedDamage : 25;
+      const dmgMult = difficultyConfig?.damageMult ?? 1;
+      const dmg = baseDmg === 0 ? 0 : Math.max(1, Math.round(baseDmg * dmgMult));
 
       if (this.playerHealth === undefined) this.playerHealth = 100;
       this.playerHealth = Math.max(0, this.playerHealth - dmg);

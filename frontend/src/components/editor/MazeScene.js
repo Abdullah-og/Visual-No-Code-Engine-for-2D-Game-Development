@@ -32,7 +32,7 @@ const getSvgBlobUrl = (dataUri) => {
   }
 };
 
-export const createMazeScene = (projectScenes, allComponents, audioAssets, onExit) => {
+export const createMazeScene = (projectScenes, allComponents, audioAssets, onExit, difficultyConfig = { id: 'normal', speedMult: 1, damageMult: 1 }) => {
   return class MazeScene extends Phaser.Scene {
     constructor() {
       super({ key: 'MazeScene' });
@@ -335,7 +335,9 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
           : (hazardSprite?.parsedPhysics?.damage !== undefined
               ? Number(hazardSprite.parsedPhysics.damage)
               : 25);
-        const dmgAmount = isNaN(configuredDamage) ? 25 : configuredDamage;
+        const baseDmg = isNaN(configuredDamage) ? 25 : configuredDamage;
+        const dmgMult = difficultyConfig?.damageMult ?? 1;
+        const dmgAmount = baseDmg === 0 ? 0 : Math.max(1, Math.round(baseDmg * dmgMult));
 
         this.playerHealth -= dmgAmount;
         if (this.playerHealth < 0) this.playerHealth = 0;
@@ -797,7 +799,8 @@ export const createMazeScene = (projectScenes, allComponents, audioAssets, onExi
         const aiMode = ai.aiMode || (enemy.patrolAxis === 'Y' ? 'PatrolV' : (enemy.itemType === 'Enemy' ? 'PatrolH' : 'None'));
         if (aiMode === 'None') return;
 
-        const speed = ai.speed !== undefined ? ai.speed : (enemy.parsedPhysics?.speed || 100);
+        const baseAiSpeed = ai.speed !== undefined ? ai.speed : (enemy.parsedPhysics?.speed || 100);
+        const speed = Math.round(baseAiSpeed * (difficultyConfig?.speedMult ?? 1));
         const range = ai.patrolDistance ?? 150;
         const radius = ai.detectionRadius ?? 300;
 

@@ -19,6 +19,19 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+function sanitizeAvatarUrl(avatarUrl, userId) {
+  if (!avatarUrl || typeof avatarUrl !== 'string') return avatarUrl;
+  if (!avatarUrl.includes('/uploads/avatars/')) return avatarUrl;
+  const filename = avatarUrl.split('/uploads/avatars/').pop().split('?')[0];
+  if (filename && fs.existsSync(path.join(uploadDir, filename))) {
+    return avatarUrl;
+  }
+  if (userId) {
+    db.query('UPDATE users SET avatar = NULL WHERE id = ?', [userId], () => {});
+  }
+  return null;
+}
+
 // Update your diskStorage to use this exact variable
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -216,6 +229,7 @@ router.post('/login', (req, res) => {
 
       // Return user info (excluding password hash, preserving whether password exists)
       const { password: userPassword, ...userData } = user;
+      userData.avatar = sanitizeAvatarUrl(userData.avatar, userData.id);
       res.json({
         message: 'Login successful',
         user: {
@@ -408,6 +422,7 @@ router.get('/:id', (req, res) => {
       if (err) return res.status(500).json({ error: 'Database error' });
       if (results.length === 0) return res.status(404).json({ error: 'User not found' });
       const userProfile = results[0];
+      userProfile.avatar = sanitizeAvatarUrl(userProfile.avatar, userProfile.id);
       res.json({
         ...userProfile,
         hasPassword: Boolean(userProfile.hasPassword),

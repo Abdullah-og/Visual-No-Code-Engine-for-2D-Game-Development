@@ -17,6 +17,21 @@ import { createRunnerScene } from './RunnerScene';
 import { groundSvg } from '../../templates/CoinCollectorTemplate';
 
 
+let sharedPhaserAudioContext = null;
+
+const getSharedAudioContext = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedPhaserAudioContext || sharedPhaserAudioContext.state === 'closed') {
+      sharedPhaserAudioContext = new AudioCtx();
+    }
+    return sharedPhaserAudioContext;
+  } catch (e) {
+    return null;
+  }
+};
+
 const getSvgBlobUrl = (dataUri) => {
   try {
     const parts = dataUri.split(',');
@@ -63,10 +78,20 @@ export const GameRunner = ({
     if (typeof s === 'string') {
       try { s = JSON.parse(s); } catch (e) { s = {}; }
     }
+    const diff = (s?.difficulty || 'normal').toLowerCase();
+    const difficultyMap = {
+      easy: { id: 'easy', label: 'Easy', speedMult: 0.7, damageMult: 0.7 },
+      normal: { id: 'normal', label: 'Normal', speedMult: 1.0, damageMult: 1.0 },
+      hard: { id: 'hard', label: 'Hard', speedMult: 1.5, damageMult: 1.5 }
+    };
+    const difficultyConfig = difficultyMap[diff] || difficultyMap.normal;
+
     return {
       resolution: s?.resolution || '800x600',
       width: parseInt(s?.width, 10) || 800,
       height: parseInt(s?.height, 10) || 600,
+      difficulty: difficultyConfig.id,
+      difficultyConfig,
       bgmTrack: s?.bgmTrack || null,
       bgmVolume: s?.bgmVolume !== undefined ? Number(s.bgmVolume) : 70,
       sfxVolume: s?.sfxVolume !== undefined ? Number(s.sfxVolume) : 100
@@ -747,7 +772,8 @@ export const GameRunner = ({
                 : (hazardSprite?.parsedPhysics?.damage !== undefined
                     ? Number(hazardSprite.parsedPhysics.damage)
                     : 25);
-            const dmgAmount = isNaN(configuredDamage) ? 25 : configuredDamage;
+            const baseDmg = isNaN(configuredDamage) ? 25 : configuredDamage;
+            const dmgAmount = baseDmg === 0 ? 0 : Math.max(1, Math.round(baseDmg * parsedSettings.difficultyConfig.damageMult));
 
             if (this.playerHealth === undefined) this.playerHealth = 100;
             this.playerHealth -= dmgAmount;
@@ -1043,7 +1069,7 @@ export const GameRunner = ({
             }
             this.lastSpawnTime = 0;
             this.lastScoreTime = 0;
-            this.endlessSpeed = 400;
+            this.endlessSpeed = Math.round(400 * parsedSettings.difficultyConfig.speedMult);
             this.globalCoins = 0; // Score starts at 0
         }
 
@@ -1192,7 +1218,8 @@ export const GameRunner = ({
             const aiMode = ai.aiMode || (sprite.itemType === 'Enemy' ? 'PatrolH' : 'None');
             if (aiMode === 'None') return;
 
-            const speed = ai.speed || sprite.parsedPhysics?.speed || 120;
+            const baseAiSpeed = ai.speed || sprite.parsedPhysics?.speed || 120;
+            const speed = Math.round(baseAiSpeed * parsedSettings.difficultyConfig.speedMult);
             const range = ai.patrolDistance ?? 150;
             const radius = ai.detectionRadius ?? 300;
 
@@ -1604,13 +1631,15 @@ export const GameRunner = ({
     const isMaze = templateId === 'maze';
     const isRunner = templateId === 'endless_runner';
     const ActiveScene = isPuzzle
-      ? createPuzzleScene(projectScenes, allComponents, audioAssets, onExit)
+      ? createPuzzleScene(projectScenes, allComponents, audioAssets, onExit, parsedSettings.difficultyConfig)
       : isMaze
-      ? createMazeScene(projectScenes, allComponents, audioAssets, onExit)
+      ? createMazeScene(projectScenes, allComponents, audioAssets, onExit, parsedSettings.difficultyConfig)
       : isRunner
-      ? createRunnerScene(projectScenes, allComponents, audioAssets, onExit)
+      ? createRunnerScene(projectScenes, allComponents, audioAssets, onExit, parsedSettings.difficultyConfig)
       : MainScene;
     const sceneKey = isPuzzle ? 'PuzzleScene' : isMaze ? 'MazeScene' : isRunner ? 'RunnerScene' : 'MainScene';
+
+    const sharedAudioCtx = getSharedAudioContext();
 
     const config = {
       type: Phaser.AUTO,
@@ -1619,6 +1648,7 @@ export const GameRunner = ({
       parent: gameContainerRef.current,
       backgroundColor: isPuzzle ? '#0f172a' : isRunner ? '#0a0a16' : '#3b82f6', 
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      audio: sharedAudioCtx ? { context: sharedAudioCtx } : undefined,
       physics: {
         default: 'arcade',
         arcade: { gravity: { y: (isPuzzle || isMaze) ? 0 : 1000 }, debug: false }
@@ -1656,9 +1686,16 @@ export const GameRunner = ({
 
     return () => {
       clearTimeout(resizeTimeout);
-      if (gameInstanceRef.current) gameInstanceRef.current.destroy(true);
+      if (gameInstanceRef.current) {
+        try {
+          gameInstanceRef.current.destroy(true);
+        } catch (e) {
+          console.warn("Phaser destroy warning:", e);
+        }
+        gameInstanceRef.current = null;
+      }
     };
-  }, [projectScenes, allComponents]);
+  }, [projectScenes, allComponents, parsedSettings.difficulty, parsedSettings.width, parsedSettings.height]);
 
   const isPuzzleMode = templateId === 'puzzle';
 
@@ -1683,6 +1720,16 @@ export const GameRunner = ({
             <span className="text-white font-bold tracking-wider uppercase text-[10px]">
               {isPaused ? 'Paused' : 'Active'}
             </span>
+          </div>
+
+          <div className={`hidden md:flex items-center px-2.5 py-1 rounded-md border text-[10px] font-black uppercase tracking-wider ${
+            parsedSettings.difficulty === 'easy'
+              ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+              : parsedSettings.difficulty === 'hard'
+              ? 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+              : 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300'
+          }`}>
+            {parsedSettings.difficulty}
           </div>
 
           {parsedSettings.bgmTrack && (

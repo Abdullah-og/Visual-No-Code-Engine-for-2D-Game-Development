@@ -81,6 +81,7 @@ const Editor = ({ user }) => {
     resolution: '800x600',
     width: 800,
     height: 600,
+    difficulty: 'normal',
     bgmTrack: '',
     bgmVolume: 70,
     sfxVolume: 100
